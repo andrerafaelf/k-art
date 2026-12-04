@@ -6,7 +6,8 @@ import { holdingLang, holdingPage } from './holding.ts';
 
 // Before launch the site can be limited to a few addresses with SITE_ALLOW_IPS
 // (comma-separated IPs or CIDR ranges, IPv4 and IPv6). Everyone else opening a
-// page gets the holding page in holding.ts, and anything else a plain 403. The address comes from X-Forwarded-For (ADDRESS_HEADER), which
+// page gets the holding page in holding.ts, and anything else a plain 403.
+// The address comes from X-Forwarded-For (ADDRESS_HEADER), which
 // nginx builds from Cloudflare's real client IP, so it can't be spoofed.
 // Static build files (scripts, styles, fonts, the logo) are served before the
 // hooks run and stay public; pages, the admin and uploads are covered.
@@ -69,10 +70,9 @@ export async function gate(event: RequestEvent) {
 		(content) => content.settings,
 		() => undefined
 	);
-	const lang = holdingLang(event.url, event.request.headers.get('accept-language'));
 	// 200 rather than 403, so a shared link shows its preview; noindex keeps the page out of search
-	return new Response(holdingPage(lang, settings, event.url.origin), {
+	return new Response(holdingPage(holdingLang(event.url), settings, event.url.origin), {
 		status: 200,
-		headers: { ...headers('text/html; charset=utf-8'), vary: 'accept-language' }
+		headers: headers('text/html; charset=utf-8')
 	});
 }

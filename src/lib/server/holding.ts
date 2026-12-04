@@ -42,20 +42,14 @@ const COPY = {
 		track: 'Kartódromo do Faial',
 		best: 'Best lap',
 		other: 'Português',
-		otherHref: '/?lang=pt',
+		otherHref: '/',
 		alt: 'Plan of the Kartódromo do Faial, with a kart on its formation lap'
 	}
 } as const;
 
-/**
- * English under /en, Portuguese when picked with ?lang=pt, and otherwise
- * whichever the browser asks for first, Portuguese by default.
- */
-export function holdingLang(url: URL, accept: string | null): Lang {
-	if (url.pathname === '/en' || url.pathname.startsWith('/en/')) return 'en';
-	if (url.searchParams.get('lang') === 'pt') return 'pt';
-	return accept && !/^\s*pt\b/i.test(accept) && !/^\s*\*/.test(accept) ? 'en' : 'pt';
-}
+/** Portuguese, as on the site, and English under /en */
+export const holdingLang = (url: URL): Lang =>
+	url.pathname === '/en' || url.pathname.startsWith('/en/') ? 'en' : 'pt';
 
 const escape = (s: string) =>
 	s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
