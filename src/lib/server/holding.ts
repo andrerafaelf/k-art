@@ -17,6 +17,9 @@ type Lang = 'pt' | 'en';
 const COPY = {
 	pt: {
 		htmlLang: 'pt-PT',
+		locale: 'pt_PT',
+		path: '/',
+		imageAlt: "K'ART Racing Team: as luzes já estão acesas. Novo site em breve.",
 		title: "K'ART Racing Team, em breve",
 		eyebrow: 'Equipa de karting, Madeira, Portugal',
 		lines: ['As luzes', 'já estão', 'acesas.'],
@@ -32,6 +35,9 @@ const COPY = {
 	},
 	en: {
 		htmlLang: 'en',
+		locale: 'en_GB',
+		path: '/en',
+		imageAlt: "K'ART Racing Team: the lights are on. New website coming soon.",
 		title: "K'ART Racing Team, coming soon",
 		eyebrow: 'Karting team, Madeira, Portugal',
 		lines: ['The lights', 'are on.'],
@@ -81,6 +87,8 @@ const track = (alt: string) =>
 
 export function holdingPage(lang: Lang, settings: Partial<Settings> | undefined, origin: string) {
 	const c = COPY[lang];
+	// static/og-soon-pt.png and og-soon-en.png: the headline, lights and track as a 1200x630 card
+	const image = `${escape(origin)}/og-soon-${lang}.png`;
 	const instagram = settings?.instagram?.replace(/^@/, '').trim();
 	const email = settings?.email?.trim();
 	const lights = Array.from({ length: 5 }, (_, i) => `<span class="pod" style="--i:${i}"><i></i><i></i></span>`).join('');
@@ -108,11 +116,23 @@ export function holdingPage(lang: Lang, settings: Partial<Settings> | undefined,
 <meta name="robots" content="noindex, nofollow">
 <title>${escape(c.title)}</title>
 <meta name="description" content="${escape(c.lead)}">
+<link rel="canonical" href="${escape(origin)}${c.path}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="K'ART Racing Team">
+<meta property="og:locale" content="${c.locale}">
+<meta property="og:url" content="${escape(origin)}${c.path}">
 <meta property="og:title" content="${escape(c.title)}">
 <meta property="og:description" content="${escape(c.lead)}">
-<meta property="og:image" content="${escape(origin)}/og.png">
-<meta property="og:type" content="website">
+<meta property="og:image" content="${image}">
+<meta property="og:image:secure_url" content="${image}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${escape(c.imageAlt)}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escape(c.title)}">
+<meta name="twitter:description" content="${escape(c.lead)}">
+<meta name="twitter:image" content="${image}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="${archivoItalic}" as="font" type="font/woff2" crossorigin>
@@ -195,7 +215,7 @@ h1,p,figure{margin:0}
 .plan{width:100%;overflow:visible}
 .asphalt{fill:none;stroke:#1d2026;stroke-width:8;stroke-linejoin:round;stroke-linecap:round;animation:show 1.6s var(--ease-out) .2s both}
 .edge{fill:none;stroke:rgb(255 255 255/.12);stroke-width:.6;stroke-dasharray:3 3;animation:show 1.6s var(--ease-out) .2s both}
-.line{fill:none;stroke:var(--blue);stroke-width:.9;stroke-dasharray:1;stroke-dashoffset:1;opacity:.75;animation:draw 2.6s cubic-bezier(.65,0,.35,1) .5s forwards}
+.line{fill:none;stroke:var(--blue);stroke-width:.9;stroke-linejoin:round;stroke-dasharray:1.02 1.02;stroke-dashoffset:1.02;opacity:.75;animation:draw 2.6s cubic-bezier(.65,0,.35,1) .5s forwards}
 .racer circle{fill:var(--lime)}
 .racer .head{filter:drop-shadow(0 0 4px var(--lime)) drop-shadow(0 0 10px rgb(214 249 6/.6))}
 .racer{animation:show 1s ease 2.6s both}

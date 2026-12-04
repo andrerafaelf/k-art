@@ -50,10 +50,17 @@ const headers = (type: string) => ({
 const text = (status: number, body: string) =>
 	new Response(body, { status, headers: headers('text/plain; charset=utf-8') });
 
-/** A browser opening a page, as opposed to an image, a script or a form post */
-const isPage = (event: RequestEvent) =>
-	(event.request.method === 'GET' || event.request.method === 'HEAD') &&
-	(event.request.headers.get('accept') ?? '').includes('text/html');
+/**
+ * A browser or a link preview opening a page, as opposed to an upload, a file
+ * or a form post. Link previews (WhatsApp, Facebook, Slack...) ask for any
+ * type, or for none, rather than for HTML, so those count as pages too.
+ */
+function isPage({ request, url }: RequestEvent) {
+	if (request.method !== 'GET' && request.method !== 'HEAD') return false;
+	if (url.pathname.startsWith('/uploads/') || /\.\w+$/.test(url.pathname)) return false;
+	const accept = request.headers.get('accept') ?? '';
+	return !accept || accept.includes('text/html') || accept.includes('*/*');
+}
 
 /** A response when the request must not reach the site, otherwise undefined. */
 export async function gate(event: RequestEvent) {
