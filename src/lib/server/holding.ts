@@ -87,8 +87,10 @@ const track = (alt: string) =>
 
 export function holdingPage(lang: Lang, settings: Partial<Settings> | undefined, origin: string) {
 	const c = COPY[lang];
-	// static/og-soon-pt.png and og-soon-en.png: the headline, lights and track as a 1200x630 card
-	const image = `${escape(origin)}/og-soon-${lang}.png`;
+	// static/og-soon-pt.png and og-soon-en.png: the lights, headline and track as a 1200x630 card,
+	// with everything that matters in the middle square, where WhatsApp on desktop crops it.
+	// Bump v when the images change, so apps that cached the old one fetch it again.
+	const image = `${escape(origin)}/og-soon-${lang}.png?v=2`;
 	const instagram = settings?.instagram?.replace(/^@/, '').trim();
 	const email = settings?.email?.trim();
 	const lights = Array.from({ length: 5 }, (_, i) => `<span class="pod" style="--i:${i}"><i></i><i></i></span>`).join('');
