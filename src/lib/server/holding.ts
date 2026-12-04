@@ -87,10 +87,11 @@ const track = (alt: string) =>
 
 export function holdingPage(lang: Lang, settings: Partial<Settings> | undefined, origin: string) {
 	const c = COPY[lang];
-	// static/og-soon-pt.png and og-soon-en.png: the lights, headline and track as a 1200x630 card,
+	// static/og-soon-pt.jpg and og-soon-en.jpg: the lights, headline and track as a 1200x630 card,
 	// with everything that matters in the middle square, where WhatsApp on desktop crops it.
+	// JPEG, well under 300 KB: above that WhatsApp drops to a small, blurry thumbnail.
 	// Bump v when the images change, so apps that cached the old one fetch it again.
-	const image = `${escape(origin)}/og-soon-${lang}.png?v=2`;
+	const image = `${escape(origin)}/og-soon-${lang}.jpg?v=3`;
 	const instagram = settings?.instagram?.replace(/^@/, '').trim();
 	const email = settings?.email?.trim();
 	const lights = Array.from({ length: 5 }, (_, i) => `<span class="pod" style="--i:${i}"><i></i><i></i></span>`).join('');
@@ -127,7 +128,7 @@ export function holdingPage(lang: Lang, settings: Partial<Settings> | undefined,
 <meta property="og:description" content="${escape(c.lead)}">
 <meta property="og:image" content="${image}">
 <meta property="og:image:secure_url" content="${image}">
-<meta property="og:image:type" content="image/png">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="${escape(c.imageAlt)}">
