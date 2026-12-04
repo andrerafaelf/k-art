@@ -133,8 +133,12 @@ again. Content, history and backups are untouched.
 
 The repo variable `SITE_ALLOW_IPS` (Settings > Secrets and variables > Actions >
 Variables) takes comma-separated IPs or CIDR ranges, IPv4 and IPv6. While it is
-set, everyone else gets a holding page (403) on every page, the admin and the
-uploads. Static build files (scripts, styles, the logo) stay public. Home
+set, everyone else gets a holding page on every page and the admin: the start
+lights, the Faial track and the Instagram and email from Site settings
+(`src/lib/server/holding.ts`). It answers 200 with `noindex`, so a shared link
+shows its preview but stays out of search. Uploads, form posts and anything
+that isn't a page get a plain 403. Static build files (scripts, styles, fonts,
+the logo) stay public. Home
 connections with IPv6 change their address often, so allow the `/64`, not a
 single IPv6 address.
 

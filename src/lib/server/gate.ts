@@ -1,10 +1,12 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { BlockList, isIP } from 'node:net';
 import { SITE_ALLOW_IPS } from '$app/env/private';
+import { getContent } from './store.ts';
+import { holdingLang, holdingPage } from './holding.ts';
 
 // Before launch the site can be limited to a few addresses with SITE_ALLOW_IPS
-// (comma-separated IPs or CIDR ranges, IPv4 and IPv6). Everyone else gets a
-// holding page. The address comes from X-Forwarded-For (ADDRESS_HEADER), which
+// (comma-separated IPs or CIDR ranges, IPv4 and IPv6). Everyone else opening a
+// page gets the holding page in holding.ts, and anything else a plain 403. The address comes from X-Forwarded-For (ADDRESS_HEADER), which
 // nginx builds from Cloudflare's real client IP, so it can't be spoofed.
 // Static build files (scripts, styles, fonts, the logo) are served before the
 // hooks run and stay public; pages, the admin and uploads are covered.
@@ -38,22 +40,39 @@ function allowed(event: RequestEvent) {
 	return family !== 0 && allowList!.check(address, family === 6 ? 'ipv6' : 'ipv4');
 }
 
+const headers = (type: string) => ({
+	'content-type': type,
+	'cache-control': 'no-store',
+	'x-robots-tag': 'noindex, nofollow'
+});
+
 const text = (status: number, body: string) =>
-	new Response(body, {
-		status,
-		headers: {
-			'content-type': 'text/plain; charset=utf-8',
-			'cache-control': 'no-store',
-			'x-robots-tag': 'noindex, nofollow'
-		}
-	});
+	new Response(body, { status, headers: headers('text/plain; charset=utf-8') });
+
+/** A browser opening a page, as opposed to an image, a script or a form post */
+const isPage = (event: RequestEvent) =>
+	(event.request.method === 'GET' || event.request.method === 'HEAD') &&
+	(event.request.headers.get('accept') ?? '').includes('text/html');
 
 /** A response when the request must not reach the site, otherwise undefined. */
-export function gate(event: RequestEvent) {
+export async function gate(event: RequestEvent) {
 	if (event.url.pathname === '/healthz') return text(200, 'ok\n');
 	if (!allowList || allowed(event)) return undefined;
-	return text(
-		403,
-		"K'ART Racing Team\n\nO site está quase pronto. Volte em breve.\nThe site is almost ready. Check back soon.\n"
+	if (!isPage(event)) {
+		return text(
+			403,
+			"K'ART Racing Team\n\nO site está quase pronto. Volte em breve.\nThe site is almost ready. Check back soon.\n"
+		);
+	}
+	// The settings give the Instagram account and email on the page; it still shows without them
+	const settings = await getContent().then(
+		(content) => content.settings,
+		() => undefined
 	);
+	const lang = holdingLang(event.url, event.request.headers.get('accept-language'));
+	// 200 rather than 403, so a shared link shows its preview; noindex keeps the page out of search
+	return new Response(holdingPage(lang, settings, event.url.origin), {
+		status: 200,
+		headers: { ...headers('text/html; charset=utf-8'), vary: 'accept-language' }
+	});
 }
