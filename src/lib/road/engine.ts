@@ -387,7 +387,8 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 	/** Puts the boards of the page being shown on the road */
 	function place() {
 		if (!scene) return;
-		// Only one title at a time where a board and a page share the road
+		// The page just left takes its title with it: the home page's boards may share that road
+		boards[1 - layer] = NOWHERE;
 		const home = scene.place === 'home';
 		boards[GRID_LAYER] = home ? spot('home') + GRID : NOWHERE;
 		boards[LOGO_LAYER] = home ? LEN * (LOGO % 1) : NOWHERE;
