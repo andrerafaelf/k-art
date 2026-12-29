@@ -13,6 +13,8 @@ const FADING = 40;
 const STEP = 600;
 /** How far a finger moves before it counts, in px */
 const SWIPE = 24;
+/** With no movement for this long, in ms, a swipe is over */
+const STILL = 700;
 
 /** lap is the tall section and stops are shares of it, from 0 to 1. Returns how to undo it. */
 export function stopAt(lap: HTMLElement, stops: () => number[]) {
@@ -59,6 +61,7 @@ export function stopAt(lap: HTMLElement, stops: () => number[]) {
 		}
 	};
 
+	const OTHER = ['wheel', 'keydown', 'click'];
 	const DOWN = ['ArrowDown', 'PageDown', ' '];
 	const UP = ['ArrowUp', 'PageUp'];
 	const key = (e: KeyboardEvent) => {
@@ -90,22 +93,35 @@ export function stopAt(lap: HTMLElement, stops: () => number[]) {
 		const y = next(Math.sign(dy));
 		if (y !== undefined) go(y);
 	};
-	// A swipe up from the page below can run on into the lap: finish at a stop
+	// A swipe up from the page below can run on into the lap: finish at its end,
+	// so no stop is skipped however far it ran. It can also run on after being
+	// stopped, so this holds until the page has been still for a while.
 	let settle = 0;
-	let touched = false;
+	let running = false;
+	let below = false;
+	let lastMove = 0;
+	const began = () => {
+		below = !onLap();
+	};
 	const touchend = () => {
-		touched = true;
+		running = true;
+		lastMove = performance.now();
 		finger = undefined;
+	};
+	/** A tap, a key or the wheel moves the page by itself, for example to the top */
+	const other = () => {
+		running = false;
 	};
 	const scrolled = () => {
 		clearTimeout(settle);
-		if (!touched) return;
+		const now = performance.now();
+		if (now - lastMove > STILL) running = false;
+		lastMove = now;
+		if (!running) return;
 		settle = window.setTimeout(() => {
-			if (finger || !touched) return;
-			touched = false;
 			const y = scrollY;
-			if (y > end() - 3) return;
-			const near = places().reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a));
+			if (finger || !running || y > end() - 3) return;
+			const near = below ? end() : places().reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a));
 			if (Math.abs(near - y) > 3) go(near);
 		}, 180);
 	};
@@ -114,7 +130,9 @@ export function stopAt(lap: HTMLElement, stops: () => number[]) {
 	addEventListener('keydown', key);
 	lap.addEventListener('touchstart', touchstart, { passive: true });
 	lap.addEventListener('touchmove', touchmove, { passive: false });
+	addEventListener('touchstart', began, { passive: true });
 	addEventListener('touchend', touchend, { passive: true });
+	for (const type of OTHER) addEventListener(type, other, { capture: true, passive: true });
 	addEventListener('scroll', scrolled, { passive: true });
 	return () => {
 		clearTimeout(settle);
@@ -122,7 +140,9 @@ export function stopAt(lap: HTMLElement, stops: () => number[]) {
 		removeEventListener('keydown', key);
 		lap.removeEventListener('touchstart', touchstart);
 		lap.removeEventListener('touchmove', touchmove);
+		removeEventListener('touchstart', began);
 		removeEventListener('touchend', touchend);
+		for (const type of OTHER) removeEventListener(type, other, { capture: true });
 		removeEventListener('scroll', scrolled);
 	};
 }
