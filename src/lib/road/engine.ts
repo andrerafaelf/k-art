@@ -23,7 +23,7 @@ export const PLACES: Record<Place, number> = {
 };
 /** How far past the headline the starting grid is, in metres */
 const GRID = 47;
-const LOGO = 0.302;
+const LOGO = 0.09;
 
 /** Boards: two for titles, so the old one is still there while driving away from it */
 const [GRID_LAYER, LOGO_LAYER, SEASON_LAYER] = [2, 3, 4];
@@ -188,7 +188,7 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 						: board + (end - board) * clamp((k - 0.6) / 0.3) ** 1.25;
 		// Up a little at the season board and over the logo, to read them
 		const logo = LEN * (1 + LOGO) - 9;
-		const lift = Math.max(smooth(0.5, 0.57, k) * (1 - smooth(0.6, 0.66, k)), smooth(logo - 34, logo - 8, s) * 0.8);
+		const lift = Math.max(smooth(0.5, 0.57, k) * (1 - smooth(0.6, 0.66, k)), smooth(logo - 30, logo - 6, s) * (1 - smooth(logo + 5, logo + 24, s)) * 0.9);
 		const drive = smooth(0.03, 0.11, k) * (1 - smooth(0.14, 0.2, k)) + smooth(0.34, 0.42, k) * (1 - 0.8 * lift);
 		const low = clamp(Math.max(drive, smooth(4, 26, back)));
 		const grid = smooth(0.1, 0.2, k);
