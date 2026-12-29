@@ -1,81 +1,64 @@
 <script lang="ts">
 	import Arrow from './Arrow.svelte';
 	import PartnerLogos from './PartnerLogos.svelte';
-	import type { Partner, Settings } from '#lib/content.ts';
+	import type { Partner } from '#lib/content.ts';
 	import { useI18n, pagePath } from '#lib/i18n.ts';
 	import { inview } from '#lib/motion.ts';
 
 	// Partnerships on the home page: the pitch and the logos, with the positions
 	// on the kart a click away on the partnerships page.
 
-	let { settings, partners, karts, index }: { settings: Settings; partners: Partner[]; karts: number; index: string } =
-		$props();
+	let { partners, karts }: { partners: Partner[]; karts: number } = $props();
 
 	const i18n = useI18n();
 	const t = $derived(i18n.t.partners);
-	const title = $derived(i18n.lines('partners.title'));
 </script>
 
-<section id="partners" class="band" data-sector>
+<section id="partners" class="band">
 	<div class="wrap">
 		<div class="pitch" use:inview>
-			<div>
-				<p class="eyebrow rv"><b>{index}</b> · {i18n.text('partners.eyebrow')}</p>
-				<h2 class="display">
-					{#each title as line, i}
-						<span class="line"><span class:accent={i === title.length - 1} style:--d="{60 + i * 90}ms">{line}</span></span>
-					{/each}
-				</h2>
+			<div class="rv">
+				<p class="eyebrow">{i18n.text('partners.eyebrow')}</p>
+				<h2>{i18n.lines('partners.title').join(' ')}</h2>
 			</div>
-			<div class="side rv" style:--d="220ms">
+			<div class="side rv" style:--d="90ms">
 				<p>{i18n.text('partners.intro')} {t.positions(karts)}</p>
-				<a class="btn" href={pagePath('partners', i18n.lang)}>{t.more} <Arrow /></a>
+				<a class="pagelink" href={pagePath('partners', i18n.lang)}>{t.more} <Arrow /></a>
 			</div>
 		</div>
 
 		{#if partners.length}
-			<div class="ours" use:inview>
-				<p class="eyebrow rv">{t.ours}</p>
-				<PartnerLogos {partners} />
-			</div>
+			<div use:inview><PartnerLogos {partners} /></div>
 		{/if}
 	</div>
 </section>
 
 <style>
 	.band {
-		padding-block: var(--section);
-		background: var(--bg-1);
-		border-top: 1px solid var(--hair);
+		padding-block: 0 var(--section);
 	}
 	.pitch {
 		display: grid;
-		gap: 2rem;
+		gap: 1rem 4rem;
 		align-items: end;
+		padding-top: clamp(2.5rem, 4vw, 3.5rem);
+		border-top: 3px solid var(--fg);
 	}
 	h2 {
-		margin-top: 1.6rem;
+		margin-top: 0.35rem;
 		font-size: var(--t-section);
 	}
 	.side {
-		display: grid;
-		justify-items: start;
-		gap: 1.75rem;
-		max-width: 30rem;
-	}
-	.side p {
-		font-size: 1.0625rem;
+		max-width: 34rem;
 		color: var(--fg-2);
 		text-wrap: pretty;
 	}
-	.ours {
-		margin-top: clamp(3rem, 6vw, 4.5rem);
+	.side a {
+		margin-top: 0.4rem;
 	}
-
 	@media (min-width: 960px) {
 		.pitch {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
-			gap: 4rem;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 32rem);
 		}
 	}
 </style>

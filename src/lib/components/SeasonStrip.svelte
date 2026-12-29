@@ -1,14 +1,14 @@
 <script lang="ts">
-	import TeaserHead from './TeaserHead.svelte';
-	import { numbered, roundEnd, nextRound, seasonSummary, bestResult, shortRange } from '#lib/content.ts';
+	import SectionHead from './SectionHead.svelte';
+	import { numbered, roundEnd, nextRound, seasonSummary, bestResult, dayRange } from '#lib/content.ts';
 	import type { Round } from '#lib/content.ts';
 	import { useI18n, pagePath } from '#lib/i18n.ts';
 	import { inview } from '#lib/motion.ts';
 
-	// The season on the home page: every round in one strip, with the team's best
+	// The season on the home page: every round side by side, with the team's best
 	// result where it has raced and the next round lit up. The season page has the rest.
 
-	let { season, year, index }: { season: Round[]; year: number; index: string } = $props();
+	let { season, year }: { season: Round[]; year: number } = $props();
 
 	const i18n = useI18n();
 	const t = $derived(i18n.t.season);
@@ -26,31 +26,27 @@
 	const summary = $derived(seasonSummary(season));
 </script>
 
-<section id="season" class="strip" data-sector>
+<section id="season" class="strip">
 	<div class="wrap">
-		<TeaserHead {index} eyebrow="{i18n.text('season.eyebrow')} {year}" lines={i18n.lines('season.title')} href={pagePath('season', i18n.lang)} link={t.all}>
+		<SectionHead eyebrow="{i18n.text('season.eyebrow')} {year}" lines={i18n.lines('season.title')} href={pagePath('season', i18n.lang)} link={t.all}>
 			{summary.raced ? t.soFar(summary.wins, summary.podiums, summary.raced) : t.notStarted}
-		</TeaserHead>
+		</SectionHead>
 
 		<ol class="rounds" use:inview>
 			{#each rounds as r, i (r.id)}
 				{@const past = roundEnd(r) <= now}
 				{@const isNext = r === next}
 				{@const best = bestResult(r)}
+				{@const when = dayRange(r, i18n.lang)}
 				<li class="rv" class:past class:next={isNext} style:--d="{i * 50}ms">
-					<span class="top mono">
-						<span>{t.roundPrefix}{r.round}{t.roundSuffix}</span>
-						<span>{shortRange(r, i18n.lang)}</span>
-					</span>
+					<span class="days num">{when.days}</span>
+					<span class="month">{when.month}</span>
 					<span class="v">{r.location}</span>
 					<span class="res">
 						{#if best}
-							<span class="pos num" class:win={best.pos === 1}>P{best.pos}</span>
-							<span class="drv">{best.name}</span>
-						{:else if isNext}
-							<span class="tag">{t.nextUp}</span>
+							<b class:win={best.pos === 1}>P{best.pos}</b> <span class="drv">{best.name}</span>
 						{:else}
-							<span class="muted">{past ? t.pending : t.upcoming}</span>
+							{isNext ? t.nextUp : past ? t.pending : t.upcoming}
 						{/if}
 					</span>
 				</li>
@@ -63,13 +59,12 @@
 	.strip {
 		padding-block: var(--section);
 	}
-
 	/* Phones: a swipeable strip. Wider screens: every round side by side. */
 	.rounds {
 		display: grid;
 		grid-auto-flow: column;
 		grid-auto-columns: 10.5rem;
-		gap: 1px;
+		gap: 0.5rem;
 		margin: 0 calc(var(--gutter) * -1);
 		padding: 0 var(--gutter);
 		list-style: none;
@@ -87,93 +82,66 @@
 		scroll-snap-align: start;
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
-		min-height: 11rem;
-		padding: 1.15rem 1rem 1.25rem;
+		min-height: 13rem;
+		padding: 1.1rem 1.1rem 1rem;
 		background: var(--bg-1);
-		box-shadow: inset 0 3px 0 var(--hair-2);
 	}
-	/* Raced rounds carry the team's colour along the top, like the stripe on the suits */
-	li.past {
-		box-shadow: inset 0 3px 0 var(--blue);
+	.days {
+		font-size: clamp(2.6rem, 33cqi, 3.9rem);
+		white-space: nowrap;
 	}
-	.top {
-		display: flex;
-		justify-content: space-between;
-		gap: 0.5rem;
-		font-size: 0.75rem;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--fg-3);
-	}
-	.top span:first-child {
+	.month {
+		margin-top: 0.35rem;
+		font-weight: 650;
 		color: var(--fg-2);
-		font-weight: 700;
 	}
-	/* As large as the tile allows, so a ten-letter town still fits on one line */
+	/* As large as the tile allows, so a long town still fits on one line */
 	.v {
-		font-size: clamp(0.95rem, 11cqi, 1.3rem);
-		font-style: italic;
-		font-weight: 900;
-		font-stretch: 125%;
-		letter-spacing: -0.02em;
+		margin-top: auto;
+		padding-top: 1.25rem;
+		font-size: clamp(1.25rem, 13.5cqi, 1.7rem);
+		font-stretch: 75%;
+		font-weight: 850;
+		letter-spacing: -0.01em;
 		line-height: 1;
-		text-transform: uppercase;
 		overflow-wrap: anywhere;
 	}
 	.res {
 		display: flex;
 		align-items: center;
-		gap: 0.55rem;
-		margin-top: auto;
-		min-height: 2.1rem;
-		font-size: 0.875rem;
-		font-weight: 600;
+		gap: 0.5rem;
+		min-height: 2rem;
+		margin-top: 0.5rem;
+		font-size: 0.95rem;
+		font-weight: 550;
+		line-height: 1.2;
+		color: var(--fg-2);
 	}
-	.pos {
-		display: grid;
-		place-items: center;
-		min-width: 2.6rem;
-		height: 2.1rem;
-		padding-inline: 0.4rem;
-		font-size: 1.35rem;
-		line-height: 1;
-		box-shadow: inset 0 0 0 1.5px var(--fg);
+	.res b {
+		padding: 0.15rem 0.5rem;
+		background: var(--ink);
+		color: #fff;
+		font-weight: 800;
 	}
-	.pos.win {
+	.res .win {
 		background: var(--lime);
-		color: var(--black);
-		box-shadow: none;
-		clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+		color: var(--ink);
 	}
 	.drv {
 		overflow: hidden;
-		color: var(--fg-2);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.muted {
-		font-weight: 500;
-		color: var(--fg-3);
+	li.past {
+		background: var(--bg-2);
 	}
-
-	/* The next round, lit up in lime */
 	li.next {
-		--fg: var(--black);
-		--fg-2: rgb(10 10 11 / 0.72);
-		--fg-3: rgb(10 10 11 / 0.55);
+		--fg-2: var(--ink);
 		background: var(--lime);
-		color: var(--black);
-		box-shadow: none;
+		color: var(--ink);
 	}
-	.tag {
-		padding: 0.4rem 0.6rem;
-		background: var(--black);
-		color: var(--lime);
-		font-size: 0.7rem;
-		font-weight: 700;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
+	li.next .res {
+		font-weight: 750;
 	}
 
 	@media (min-width: 900px) {
@@ -183,11 +151,9 @@
 			margin: 0;
 			padding: 0;
 			overflow: visible;
-			background: var(--hair);
-			border: 1px solid var(--hair);
 		}
 		li {
-			min-height: 12rem;
+			min-height: 16rem;
 		}
 	}
 </style>

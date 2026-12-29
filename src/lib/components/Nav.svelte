@@ -12,52 +12,28 @@
 		current?: PageId;
 		/** Same page in the other language */
 		altHref: string;
+		/** The page opens on the road, so the header starts clear over it */
+		over: boolean;
 	}
 
-	let { settings, links, current, altHref }: Props = $props();
+	let { settings, links, current, altHref, over }: Props = $props();
 
 	const i18n = useI18n();
 	const t = $derived(i18n.t);
 
 	let open = $state(false);
 	let solid = $state(false);
-	/** Sections marked with data-sector, drawn as sectors of the lap along the header */
-	let laps = $state<HTMLElement[]>([]);
-	let progress = $state<number[]>([]);
 
 	afterNavigate(() => {
 		open = false;
-		laps = [...document.querySelectorAll<HTMLElement>('main [data-sector]')];
 	});
 
-	// Once a frame while scrolling: the header turns solid and compact and each
-	// sector fills as it is read. The reading line runs from the top of the window
-	// at the start of the page to the bottom at the end, so the last sector always completes.
+	// Clear over the road at the top of a page, a solid bar from there on
 	$effect(() => {
-		const sections = laps;
-		let frame = 0;
-
-		const measure = () => {
-			frame = 0;
-			const y = scrollY;
-			const room = document.documentElement.scrollHeight - innerHeight;
-			const line = room > 0 ? innerHeight * Math.min(y / room, 1) : 0;
-			solid = y > 40;
-			progress = sections.map((el) => {
-				const { top, height } = el.getBoundingClientRect();
-				return Math.min(Math.max((line - top) / height, 0), 1);
-			});
-		};
-		const queue = () => (frame ||= requestAnimationFrame(measure));
-
+		const measure = () => (solid = scrollY > 40);
 		measure();
-		addEventListener('scroll', queue, { passive: true });
-		addEventListener('resize', queue);
-		return () => {
-			cancelAnimationFrame(frame);
-			removeEventListener('scroll', queue);
-			removeEventListener('resize', queue);
-		};
+		addEventListener('scroll', measure, { passive: true });
+		return () => removeEventListener('scroll', measure);
 	});
 
 	$effect(() => {
@@ -67,7 +43,7 @@
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && (open = false)} />
 
-<header class:solid class:open class:timed={laps.length > 0}>
+<header class="tarmac" class:solid={solid || !over} class:open>
 	<div class="bar wrap">
 		<a href={localize('/', i18n.lang)} class="brand" aria-label={t.nav.home} onclick={() => (open = false)}>
 			<Logo accent="full" />
@@ -93,17 +69,9 @@
 			<span class="bars" aria-hidden="true"><i></i><i></i></span>
 		</button>
 	</div>
-
-	{#if laps.length}
-		<div class="sectors" aria-hidden="true">
-			{#each laps as _, i}
-				<i style:--p={progress[i] ?? 0}></i>
-			{/each}
-		</div>
-	{/if}
 </header>
 
-<div id="menu" class="sheet" class:open inert={!open}>
+<div id="menu" class="sheet tarmac" class:open inert={!open}>
 	<nav aria-label="Mobile">
 		{#each links as link, i (link.id)}
 			<a
@@ -125,26 +93,15 @@
 </div>
 
 <style>
-	/* A bar of its own, a step lighter than the page, with the page blurred
-	   behind it once it scrolls underneath */
 	header {
 		position: fixed;
 		inset: 0 0 auto;
 		z-index: 60;
 		padding-top: env(safe-area-inset-top, 0px);
-		background: rgb(17 19 23 / 0.86);
-		backdrop-filter: blur(18px) saturate(160%);
-		-webkit-backdrop-filter: blur(18px) saturate(160%);
-		box-shadow: 0 1px 0 var(--hair-2);
 		transition: background-color 0.4s;
 	}
-	/* Once the sector bar shows it takes the place of the hairline */
-	header.timed.solid,
-	header.open {
-		box-shadow: none;
-	}
-	header.open {
-		background: var(--bg);
+	header:not(.solid, .open) {
+		background: linear-gradient(rgb(8 14 18 / 0.72), rgb(8 14 18 / 0.42) 55%, transparent);
 	}
 
 	/* Full height over the hero, compact once the page moves */
@@ -165,43 +122,15 @@
 		transition: width 0.5s var(--ease-out);
 	}
 
-	/* Sectors of the lap, one per section, filling in lime as the page is read */
-	.sectors {
-		position: absolute;
-		inset: auto 0 0;
-		display: flex;
-		gap: 3px;
-		height: 3px;
-		opacity: 0;
-		transition: opacity 0.4s;
-	}
-	.solid:not(.open) .sectors {
-		opacity: 1;
-	}
-	.sectors i {
-		position: relative;
-		flex: 1;
-		overflow: hidden;
-		background: rgb(255 255 255 / 0.1);
-	}
-	.sectors i::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: var(--lime);
-		transform: scaleX(var(--p));
-		transform-origin: left;
-	}
-
 	.desk {
 		display: none;
 	}
 
 	.cta {
 		display: none;
-		height: 2.6rem;
-		padding: 0 1rem 0 1.15rem;
-		font-size: 0.875rem;
+		min-height: 2.75rem;
+		padding: 0 1.5rem;
+		font-size: 0.98rem;
 	}
 
 	.menu-btn {
@@ -215,23 +144,15 @@
 	.lang {
 		display: grid;
 		place-items: center;
-		min-width: 2.6rem;
-		height: 2.6rem;
+		min-width: 2.75rem;
+		height: 2.75rem;
 		margin-left: auto;
 		padding-inline: 0.6rem;
-		border: 1px solid var(--hair-2);
-		border-radius: 2px;
-		font-size: 0.75rem;
+		font-size: 0.98rem;
 		font-weight: 700;
-		letter-spacing: 0.12em;
-		color: var(--fg-2);
-		transition:
-			color 0.3s,
-			border-color 0.3s;
 	}
 	.lang:hover {
-		color: var(--fg);
-		border-color: var(--fg-3);
+		color: var(--lime);
 	}
 	.bars {
 		position: relative;
@@ -292,12 +213,11 @@
 		justify-content: space-between;
 		padding-block: 0.85rem;
 		border-bottom: 1px solid var(--hair);
-		font-size: clamp(2rem, 9vw, 3rem);
-		font-weight: 800;
-		font-stretch: 125%;
-		letter-spacing: -0.03em;
+		font-size: clamp(1.9rem, min(9.5vw, 5.6svh), 3rem);
+		font-weight: 850;
+		font-stretch: 75%;
+		letter-spacing: -0.015em;
 		line-height: 1;
-		text-transform: uppercase;
 		opacity: 0;
 		transform: translateY(1.5rem);
 		transition:
@@ -314,7 +234,7 @@
 		color: var(--lime);
 	}
 	.sheet nav a.current {
-		color: var(--blue);
+		color: var(--lime);
 	}
 	.sheet-foot {
 		display: flex;
@@ -338,20 +258,22 @@
 		}
 		.desk a {
 			position: relative;
-			padding: 0.5rem 0.85rem;
-			font-size: 0.875rem;
-			font-weight: 500;
-			color: var(--fg-2);
+			display: flex;
+			align-items: center;
+			min-height: 2.75rem;
+			padding: 0 0.75rem;
+			font-size: 0.98rem;
+			font-weight: 650;
 			transition: color 0.3s;
 		}
 		.desk a::after {
 			content: '';
 			position: absolute;
-			left: 0.85rem;
-			right: 0.85rem;
-			bottom: 0.2rem;
-			height: 2px;
-			background: var(--blue);
+			left: 0.75rem;
+			right: 0.75rem;
+			bottom: 0.35rem;
+			height: 3px;
+			background: var(--lime);
 			transform: scaleX(0);
 			transform-origin: right;
 			transition: transform 0.5s var(--ease-out);

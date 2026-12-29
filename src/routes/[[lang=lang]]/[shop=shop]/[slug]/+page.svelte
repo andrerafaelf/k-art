@@ -224,10 +224,11 @@
 	}
 	.back {
 		display: inline-flex;
+		min-height: 2.75rem;
 		align-items: center;
 		gap: 0.6rem;
 		margin-bottom: clamp(1.5rem, 4vw, 2.5rem);
-		font-size: 0.875rem;
+		font-size: 0.95rem;
 		font-weight: 600;
 		color: var(--fg-2);
 		transition: color 0.3s;
@@ -237,7 +238,7 @@
 	}
 	.back :global(svg) {
 		width: 0.9rem;
-		color: var(--lime);
+		color: var(--pop);
 	}
 
 	.product {
@@ -253,11 +254,11 @@
 		display: grid;
 		place-items: center;
 		aspect-ratio: 1;
-		background: var(--bg-2);
+		background: var(--bg-1);
 	}
 	.blank svg {
 		width: 40%;
-		fill: rgb(255 255 255 / 0.05);
+		fill: var(--bg-3);
 	}
 	.info {
 		grid-area: info;
@@ -273,7 +274,7 @@
 		margin-top: 1.1rem;
 		font-size: var(--t-section);
 		font-weight: 800;
-		font-stretch: 115%;
+		font-stretch: 85%;
 		letter-spacing: -0.03em;
 		line-height: 1.05;
 		text-wrap: balance;
@@ -282,13 +283,11 @@
 		display: inline-block;
 		margin-top: 0.9rem;
 		padding: 0.3rem 0.55rem;
-		background: var(--fg);
-		color: var(--black);
-		font-size: 0.6875rem;
+		background: var(--ink);
+		color: #fff;
+		font-size: 0.98rem;
 		font-weight: 800;
-		letter-spacing: 0.12em;
 		line-height: 1;
-		text-transform: uppercase;
 	}
 
 	.price {
@@ -300,8 +299,7 @@
 	}
 	.now {
 		font-size: var(--t-figure);
-		font-style: italic;
-		font-stretch: 70%;
+				font-stretch: 70%;
 		font-weight: 800;
 		font-variant-numeric: tabular-nums;
 		letter-spacing: -0.01em;
@@ -320,7 +318,7 @@
 		color: var(--fg-3);
 	}
 	.vat {
-		font-size: 0.8125rem;
+		font-size: 0.95rem;
 		color: var(--fg-3);
 	}
 	.request {
@@ -337,10 +335,8 @@
 	legend {
 		padding: 0;
 		margin-bottom: 0.75rem;
-		font-size: 0.75rem;
+		font-size: 0.98rem;
 		font-weight: 700;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
 		color: var(--fg-2);
 	}
 	.choices {
@@ -389,7 +385,7 @@
 		box-shadow: none;
 	}
 	.choice input:focus-visible + span {
-		outline: 2px solid var(--lime);
+		outline: 3px solid var(--tint);
 		outline-offset: 3px;
 	}
 	.choice.gone {
@@ -397,16 +393,16 @@
 	}
 	.choice.gone > span {
 		color: var(--fg-3);
-		box-shadow: inset 0 0 0 1px var(--hair);
+		box-shadow: inset 0 0 0 1px var(--hair-2);
 		text-decoration: line-through;
 	}
 	.asked legend,
 	.hint {
-		color: var(--lime);
+		color: var(--pop);
 	}
 	.hint {
 		margin-top: 0.6rem;
-		font-size: 0.875rem;
+		font-size: 0.95rem;
 		font-weight: 600;
 	}
 
@@ -422,7 +418,8 @@
 		justify-content: space-between;
 	}
 	.add.added {
-		--b: #fff;
+		--b: var(--ink);
+		--c: #fff;
 	}
 	.onlist {
 		display: flex;
@@ -435,7 +432,7 @@
 	}
 	.onlist > :global(svg) {
 		width: 0.9rem;
-		color: var(--lime);
+		color: var(--pop);
 	}
 	.onlist .pagelink {
 		margin-left: 0.5rem;
@@ -473,7 +470,7 @@
 	}
 	.terms {
 		margin-top: 1.5rem;
-		font-size: 0.875rem;
+		font-size: 0.95rem;
 		color: var(--fg-3);
 	}
 

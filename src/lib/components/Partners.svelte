@@ -1,6 +1,5 @@
 <script lang="ts">
-	import SectionHead from './SectionHead.svelte';
-	import Arrow from './Arrow.svelte';
+	import Opening from './Opening.svelte';
 	import PartnerLogos from './PartnerLogos.svelte';
 	import { ZONES, type Partner, type Settings } from '#lib/content.ts';
 	import { useI18n } from '#lib/i18n.ts';
@@ -23,33 +22,29 @@
 	);
 </script>
 
-<section id="partners" class="partners">
-	<div class="wrap">
-		<SectionHead level={1} eyebrow={i18n.text('partners.eyebrow')} lines={i18n.lines('partners.title')} accent={-1}>
-			<p>{i18n.text('partners.intro')} {t.positions(karts)}</p>
-		</SectionHead>
+<Opening place="partners" eyebrow={i18n.text('partners.eyebrow')} lines={i18n.lines('partners.title')}>
+	<p>{i18n.text('partners.intro')} {t.positions(karts)}</p>
+	<p class="ask"><a class="btn" href="mailto:{settings.email}?subject={encodeURIComponent(t.subject)}">{t.deck}</a></p>
+</Opening>
 
-		<!-- The four positions on the kart, ranked like a results chart: P1 is the title partner -->
-		<ol class="ladder" use:inview>
+<section id="partners" class="paper partners">
+	<div class="wrap">
+		<!-- The four positions on the kart, the title partner first and largest -->
+		<ol>
 			{#each packages as p, i (p.zone)}
-				<li class="step rv" class:p1={i === 0} style:--i={i} style:--d="{i * 90}ms">
-					<span class="pos num">P{i + 1}</span>
-					<span class="tier">{p.tier}</span>
-					<h3>{p.title}</h3>
-					<p>{p.body}</p>
+				<li style:--i={i} use:inview>
+					<h2 class="rv">{p.title}</h2>
+					<div class="rv" style:--d="80ms">
+						<p class="tier">{p.tier}</p>
+						<p>{p.body}</p>
+					</div>
 				</li>
 			{/each}
 		</ol>
 
-		<div class="cta" use:inview>
-			<a class="btn rv" href="mailto:{settings.email}?subject={encodeURIComponent(t.subject)}">
-				{t.deck} <Arrow />
-			</a>
-		</div>
-
 		{#if partners.length}
 			<div class="ours" use:inview>
-				<p class="eyebrow rv">{t.ours}</p>
+				<h2 class="rv">{t.ours}</h2>
 				<PartnerLogos {partners} />
 			</div>
 		{/if}
@@ -57,135 +52,54 @@
 </section>
 
 <style>
+	.ask {
+		margin-top: 1.25rem;
+	}
 	.partners {
-		padding-block: var(--page-top) var(--section);
+		padding-block: clamp(1rem, 2vw, 2rem) var(--section);
 	}
-
-	/* Current partners */
-	.ours {
-		margin-top: clamp(4rem, 8vw, 7rem);
-	}
-
-	/* ---------- positions ---------- */
-	.ladder {
-		display: grid;
-		gap: 0.75rem;
+	ol {
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
-	.step {
-		position: relative;
-		isolation: isolate;
-		display: flex;
-		flex-direction: column;
-		overflow: hidden;
-		padding: 1.5rem 1.5rem 1.75rem;
-		background: var(--bg-2);
-		box-shadow: inset 0 0 0 1px var(--hair-2);
-		transition: box-shadow 0.4s;
-	}
-	.step:hover {
-		box-shadow: inset 0 0 0 1px rgb(214 249 6 / 0.5);
-	}
-	/* Outlined position number filling the corner */
-	.step::after {
-		content: 'P' counter(pos);
-		counter-increment: pos;
-		position: absolute;
-		z-index: -1;
-		right: -0.04em;
-		bottom: -0.22em;
-		font-size: 9rem;
-		font-style: italic;
-		font-stretch: 70%;
-		font-weight: 900;
-		line-height: 1;
-		color: transparent;
-		-webkit-text-stroke: 1.5px rgb(255 255 255 / 0.07);
-	}
-	.ladder {
-		counter-reset: pos;
-	}
-	.pos {
-		align-self: flex-start;
+	li {
 		display: grid;
-		place-items: center;
-		min-width: 3.1rem;
-		height: 2.3rem;
-		padding-inline: 0.5rem;
-		background: var(--fg);
-		color: var(--black);
-		font-size: 1.5rem;
-		clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+		gap: 0.75rem 4rem;
+		padding-block: clamp(1.5rem, 3vw, 2.75rem);
+		border-bottom: 3px solid var(--fg);
 	}
-	.tier {
-		margin-top: 1.5rem;
-		font-size: 0.7rem;
-		font-weight: 700;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-		color: var(--fg-3);
+	li h2 {
+		font-size: calc(clamp(3.4rem, 11.5vw, 10.5rem) * (1 - var(--i) * 0.17));
+		line-height: 0.84;
+		overflow-wrap: anywhere;
 	}
-	h3 {
-		margin-top: 0.5rem;
-		font-size: var(--t-card);
-		font-style: italic;
-		font-stretch: 125%;
-		font-weight: 900;
-		letter-spacing: -0.03em;
-		line-height: 1;
-		text-transform: uppercase;
-	}
-	.step p {
-		margin-top: 0.85rem;
-		max-width: 22rem;
-		font-size: 0.9375rem;
+	li p {
+		max-width: 32rem;
 		color: var(--fg-2);
+		text-wrap: pretty;
 	}
-
-	/* Title partner, in lime */
-	.p1 {
-		background: linear-gradient(160deg, #e4ff3a, var(--lime) 55%, #b8d600);
-		box-shadow: none;
-		color: var(--black);
+	li .tier {
+		font-size: var(--t-lead);
+		font-weight: 750;
+		color: var(--fg);
 	}
-	.p1:hover {
-		box-shadow: none;
+	li:first-child .tier {
+		display: inline-block;
+		margin-bottom: 0.4rem;
+		padding: 0.15rem 0.7rem;
+		background: var(--lime);
 	}
-	.p1::after {
-		-webkit-text-stroke-color: rgb(0 0 0 / 0.14);
+	.ours {
+		margin-top: clamp(3rem, 6vw, 5rem);
 	}
-	.p1 .pos {
-		background: var(--black);
-		color: var(--lime);
+	.ours h2 {
+		font-size: var(--t-section);
 	}
-	.p1 .tier,
-	.p1 p {
-		color: rgb(10 10 11 / 0.7);
-	}
-
-	.cta {
-		margin-top: 2rem;
-	}
-
-	@media (min-width: 700px) {
-		.ladder {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-
-	/* Desktop: steps that drop in height from P1 to P4, standing on one line */
-	@media (min-width: 1100px) {
-		.ladder {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
+	@media (min-width: 900px) {
+		li {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
 			align-items: end;
-		}
-		.step {
-			min-height: calc(30rem - var(--i) * 3.5rem);
-		}
-		.step p {
-			margin-bottom: auto;
 		}
 	}
 </style>

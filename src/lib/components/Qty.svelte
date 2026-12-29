@@ -41,8 +41,8 @@
 		box-shadow: inset 0 0 0 1px var(--hair-2);
 	}
 	.small {
-		grid-template-columns: 2.25rem 2rem 2.25rem;
-		height: 2.5rem;
+		grid-template-columns: 2.75rem 2rem 2.75rem;
+		height: 2.75rem;
 	}
 	button {
 		display: grid;
@@ -54,7 +54,7 @@
 			color 0.25s;
 	}
 	button:hover:not(:disabled) {
-		background: rgb(255 255 255 / 0.07);
+		background: var(--veil);
 	}
 	button:disabled {
 		color: var(--fg-3);

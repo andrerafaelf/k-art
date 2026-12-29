@@ -1,0 +1,421 @@
+import type { PageId } from '#lib/i18n.ts';
+import { BOX, N, clamp, heading, lerp, mix, nearest, smooth, theLap, turn } from './geometry.ts';
+import { LAYERS, loadLettering, paintGrid, paintLogo, paintTitle } from './paint.ts';
+import { VERTEX, fragment } from './shader.ts';
+
+// The road behind the site. Every page has its own place on the lap with its
+// title painted there; going to another page drives to it. The home page is the
+// lap itself, driven by scrolling.
+
+export type Place = PageId | 'home';
+
+/** Where each page is, as a share of the lap: always on a straight */
+export const PLACES: Record<Place, number> = {
+	home: 0.628,
+	team: 0.822,
+	drivers: 0.704,
+	season: 0.006,
+	news: 0.075,
+	hall: 0.503,
+	partners: 0.268,
+	shop: 0.406,
+	contact: 0.537
+};
+/** How far past the headline the starting grid is, in metres */
+const GRID = 47;
+const LOGO = 0.302;
+
+/** Boards: two for titles, so the old one is still there while driving away from it */
+const [GRID_LAYER, LOGO_LAYER, SEASON_LAYER] = [2, 3, 4];
+const NOWHERE = -9999;
+
+interface Pose {
+	s: number;
+	x: number;
+	y: number;
+	z: number;
+	yaw: number;
+	pitch: number;
+	roll: number;
+	fov: number;
+	high: number;
+	/** Moves the view sideways, in half windows, to leave room for the text on the left */
+	shift: number;
+}
+
+export interface Scene {
+	place: Place;
+	lines: string[];
+	numbers: number[];
+	/** Painted at the start of the season's straight, seen on the home page's lap */
+	season: string[];
+}
+
+/** Seconds and metres of the drive up to a page's title */
+const ARRIVE = { time: 1.5, far: 48 };
+const LEAVE = 0.26;
+
+export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => void, onfail: () => void) {
+	const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+	if (!gl) return undefined;
+
+	const lap = theLap();
+	const LEN = lap.len;
+	const calm = matchMedia('(prefers-reduced-motion: reduce)');
+	const small = Math.min(innerWidth, innerHeight) < 600;
+	const size = small ? 512 : 1024;
+
+	// ---------- program and textures ----------
+	const program = gl.createProgram();
+	for (const [type, src] of [
+		[gl.VERTEX_SHADER, VERTEX],
+		[gl.FRAGMENT_SHADER, fragment(LEN)]
+	] as const) {
+		const s = gl.createShader(type)!;
+		gl.shaderSource(s, src);
+		gl.compileShader(s);
+		gl.attachShader(program, s);
+	}
+	gl.linkProgram(program);
+	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+		console.warn('Road:', gl.getProgramInfoLog(program));
+		return undefined;
+	}
+	gl.useProgram(program);
+	const u = (name: string) => gl.getUniformLocation(program, name);
+	const at = Object.fromEntries(
+		['eye', 'fwd', 'rgt', 'up', 'lens', 'res', 'speed', 'fresh', 'time', 'high', 'current', 'boards'].map((n) => [n, u(n)])
+	);
+
+	gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+	const q = gl.getAttribLocation(program, 'q');
+	gl.enableVertexAttribArray(q);
+	gl.vertexAttribPointer(q, 2, gl.FLOAT, false, 0, 0);
+
+	const plain = () => {
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+	};
+	const sharp = gl.getExtension('EXT_texture_filter_anisotropic');
+	const filtered = (target: number, wrap: number) => {
+		gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+		gl.texParameteri(target, gl.TEXTURE_WRAP_S, wrap);
+		gl.texParameteri(target, gl.TEXTURE_WRAP_T, wrap);
+		if (sharp) gl.texParameterf(target, sharp.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(16, gl.getParameter(sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+	};
+
+	const near = nearest(lap);
+	gl.activeTexture(gl.TEXTURE0);
+	gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+	gl.pixelStorei(gl.UNPACK_ALIGNMENT, 2);
+	gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16UI, near.w, near.h, 0, gl.RED_INTEGER, gl.UNSIGNED_SHORT, near.ids);
+	plain();
+
+	const pts = new Float32Array(N * 8);
+	for (let i = 0; i < N; i++) {
+		pts.set([lap.px[i], lap.py[i], lap.curve[i], lap.line[i]], i * 4);
+		pts.set([lap.kerb[0][i], lap.kerb[1][i], lap.paint[0][i], lap.paint[1][i]], (N + i) * 4);
+	}
+	gl.activeTexture(gl.TEXTURE1);
+	gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+	gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, N, 2, 0, gl.RGBA, gl.FLOAT, pts);
+	plain();
+
+	// Random grain, the same on every visit
+	const grain = new Uint8Array(512 * 512 * 4);
+	for (let i = 0, s = 7; i < grain.length; i++) grain[i] = (s = (s * 16807) % 2147483647) >> 8;
+	gl.activeTexture(gl.TEXTURE2);
+	gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+	gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 512, 512, 0, gl.RGBA, gl.UNSIGNED_BYTE, grain);
+	gl.generateMipmap(gl.TEXTURE_2D);
+	filtered(gl.TEXTURE_2D, gl.REPEAT);
+
+	gl.activeTexture(gl.TEXTURE3);
+	gl.bindTexture(gl.TEXTURE_2D_ARRAY, gl.createTexture());
+	gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+	gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(size * 3)) + 1, gl.RGBA8, size, size * 3, LAYERS);
+	filtered(gl.TEXTURE_2D_ARRAY, gl.CLAMP_TO_EDGE);
+
+	['near', 'pts', 'grit', 'board'].forEach((n, i) => gl.uniform1i(u(n), i));
+	gl.uniform4f(u('box'), ...BOX);
+
+	const boards = new Float32Array(LAYERS).fill(NOWHERE);
+	const put = (layer: number, art: HTMLCanvasElement) =>
+		gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, size, size * 3, 1, gl.RGBA, gl.UNSIGNED_BYTE, art);
+
+	// ---------- the camera ----------
+	const spot = (p: Place) => PLACES[p] * LEN;
+	const phone = () => smooth(0.9, 1.7, innerHeight / innerWidth);
+
+	/** Standing at s and looking down the road; low is 1 at a driver's height, 0 above it */
+	function stand(s: number, low: number, z: number, pitch: number, lateral = 0): Pose {
+		const h = heading(lap, s);
+		return {
+			s,
+			x: lerp(lap, lap.px, s) - Math.sin(h) * lateral,
+			y: lerp(lap, lap.py, s) + Math.cos(h) * lateral,
+			z: mix(z, 0.62, low),
+			yaw: h + turn(h, heading(lap, s + 5)) * 0.8,
+			pitch: mix(pitch, -0.075, low),
+			roll: clamp(lerp(lap, lap.curve, s) * -1.6, -0.13, 0.13) * low,
+			fov: mix(0.52, 0.8, phone()),
+			high: 0,
+			shift: 0.26 * (1 - phone()) * (1 - low)
+		};
+	}
+
+	/** The home page: k is how far down the lap the visitor has scrolled, from 0 to 1 */
+	function homeView(k: number, back: number): Pose {
+		const tall = innerHeight / innerWidth;
+		const ph = phone();
+		const s0 = spot('home') - mix(3.9, 10.5, ph);
+		const s1 = spot('home') + GRID - mix(7, 9, ph);
+		const board = LEN * (1 + PLACES.season) - 3;
+		const end = LEN * 1.312;
+		// Hold on the words, run over them, slow at the grid, then the lap
+		const s =
+			k < 0.2
+				? mix(s0, s1, smooth(0.03, 0.2, k))
+				: k < 0.36
+					? s1 + ((k - 0.2) / 0.16) * 14
+					: k < 0.6
+						? mix(s1 + 14, board, smooth(0.34, 0.58, k) * 0.97 + 0.03 * clamp((k - 0.36) / 0.24))
+						: board + (end - board) * clamp((k - 0.6) / 0.3) ** 1.25;
+		// Up a little at the season board and over the logo, to read them
+		const logo = LEN * (1 + LOGO) - 9;
+		const lift = Math.max(smooth(0.5, 0.57, k) * (1 - smooth(0.6, 0.66, k)), smooth(logo - 34, logo - 8, s) * 0.8);
+		const drive = smooth(0.03, 0.11, k) * (1 - smooth(0.14, 0.2, k)) + smooth(0.34, 0.42, k) * (1 - 0.8 * lift);
+		const low = clamp(Math.max(drive, smooth(4, 26, back)));
+		const grid = smooth(0.1, 0.2, k);
+		const wander = lerp(lap, lap.line, s) * low * smooth(0.36, 0.44, k) * (1 - lift);
+		const p = stand(
+			s - back,
+			low,
+			mix(mix(5.3, 7.6, ph), mix(5.6, 7.6, ph), grid),
+			mix(mix(-0.6, -0.5, ph), mix(-0.455, -0.47, ph), grid),
+			wander
+		);
+
+		// The finish: up off the road until the whole circuit is in view
+		const rise = smooth(0.8, 0.95, k);
+		const e = smooth(0, 1, rise);
+		p.roll *= 1 - rise;
+		p.fov = mix(p.fov, 0.5, e);
+		const upright = ph > 0.5;
+		const top = upright
+			? Math.max(262 / (2 * p.fov), (215 * tall) / (2 * p.fov)) * 1.1
+			: Math.max((262 * tall) / (2 * p.fov), 215 / (2 * p.fov)) * 1.12;
+		p.x = mix(p.x, upright ? -22 : -74, e);
+		p.y = mix(p.y, -6, e);
+		p.z = Math.exp(mix(Math.log(p.z), Math.log(top), rise));
+		p.pitch = mix(p.pitch, -Math.PI / 2, smooth(0, 0.8, rise));
+		p.yaw += turn(p.yaw, upright ? 0 : -Math.PI / 2) * e;
+		p.high = smooth(0.35, 1, rise);
+		p.shift *= 1 - e;
+		return p;
+	}
+
+	/** Any other page: k is how much of its opening has scrolled away */
+	function pageView(place: Place, k: number, back: number): Pose {
+		const ph = phone();
+		const low = clamp(Math.max(smooth(4, 26, back), smooth(0.1, 0.9, k) * 0.75));
+		return stand(spot(place) - mix(4.3, 8.4, ph) - back + k * 7, low, mix(5.2, 6.6, ph), mix(-0.625, -0.6, ph));
+	}
+
+	// ---------- running it ----------
+	let scene: Scene | undefined;
+	let from: { place: Place; at: number } | undefined;
+	let k = 0;
+	let shown = 0;
+	let layer = 0;
+	let arrived = 0;
+	let speed = 0;
+	let lastS = 0;
+	let last = 0;
+	let look = [0, 0];
+	let want = [0, 0];
+	let visible = false;
+	let raf = 0;
+	let scale = Math.min(devicePixelRatio, small ? 1.5 : 1.5);
+	let slow = 0;
+	let dead = false;
+	let ready = false;
+	let turnNo = 0;
+
+	const fit = () => {
+		canvas.width = Math.round(canvas.clientWidth * scale);
+		canvas.height = Math.round(canvas.clientHeight * scale);
+		gl.viewport(0, 0, canvas.width, canvas.height);
+		wake();
+	};
+	const wake = () => {
+		if (!raf && visible && ready && !dead && !document.hidden) {
+			last = 0;
+			raf = requestAnimationFrame(frame);
+		}
+	};
+
+	function pose(now: number): Pose {
+		const p = scene!.place;
+		// Pulling away from the page being left
+		if (from) {
+			const t = (now - from.at) / 1000 / LEAVE;
+			if (t < 1) return from.place === 'home' ? homeView(0.0, -16 * t * t) : pageView(from.place, t * 0.5, -14 * t * t);
+			from = undefined;
+			arrived = now;
+			lastS = NaN;
+		}
+		const t = clamp((now - arrived) / 1000 / ARRIVE.time);
+		const back = calm.matches ? 0 : ARRIVE.far * (1 - t) ** 3;
+		return p === 'home' ? homeView(shown, back * (1 - smooth(0, 0.05, shown))) : pageView(p, shown, back);
+	}
+
+	function frame(now: number) {
+		raf = 0;
+		if (!scene || !visible || dead) return;
+		const still = calm.matches;
+		const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+		shown = still ? k : mix(shown, k, 1 - Math.exp(-dt * 5.5));
+		look = look.map((a, i) => mix(a, still ? 0 : want[i], 1 - Math.exp(-dt * 3)));
+
+		const c = pose(now);
+		const v = Number.isNaN(lastS) ? 42 : Math.abs(c.s - lastS) / dt;
+		speed = still || !last ? 0 : mix(speed, clamp(v / 42), 1 - Math.exp(-dt * 9));
+		lastS = c.s;
+		last = now;
+
+		const free = 1 - c.high;
+		c.yaw += look[0] * 0.05 * free;
+		c.pitch += look[1] * 0.02 * free;
+		if (c.z < 2 && !still) {
+			c.z += Math.sin(now * 0.061) * 0.008 * speed;
+			c.pitch += Math.sin(now * 0.083) * 0.0022 * speed;
+		}
+
+		const [cy, sy, cp, sp] = [Math.cos(c.yaw), Math.sin(c.yaw), Math.cos(c.pitch), Math.sin(c.pitch)];
+		const [cr, sr] = [Math.cos(c.roll), Math.sin(c.roll)];
+		const r0 = [-sy, cy, 0];
+		const u0 = [-cy * sp, -sy * sp, cp];
+		gl!.uniform3f(at.eye, c.x, c.y, c.z);
+		const right = [r0[0] * cr + u0[0] * sr, r0[1] * cr + u0[1] * sr, u0[2] * sr];
+		const aside = (c.shift * c.fov * canvas.width) / canvas.height;
+		gl!.uniform3f(at.fwd, cy * cp - right[0] * aside, sy * cp - right[1] * aside, sp - right[2] * aside);
+		gl!.uniform3f(at.rgt, right[0], right[1], right[2]);
+		gl!.uniform3f(at.up, u0[0] * cr - r0[0] * sr, u0[1] * cr - r0[1] * sr, u0[2] * cr);
+		gl!.uniform2f(at.lens, (c.fov * canvas.width) / canvas.height, c.fov);
+		gl!.uniform2f(at.res, canvas.width, canvas.height);
+		gl!.uniform1f(at.speed, speed);
+		gl!.uniform1f(at.fresh, still ? 99 : ((now - arrived) / 1000) * 20 - 4);
+		gl!.uniform1f(at.time, still ? 0 : now / 1000);
+		gl!.uniform1f(at.high, c.high);
+		gl!.uniform1i(at.current, layer);
+		gl!.uniform1fv(at.boards, boards);
+		gl!.drawArrays(gl!.TRIANGLES, 0, 3);
+		onframe(shown);
+
+		// Step the sharpness down on machines that can't keep up
+		if (dt > 0.026) {
+			if (++slow > 30 && scale > 0.7) {
+				scale *= 0.8;
+				slow = 0;
+				fit();
+			}
+		} else slow = Math.max(0, slow - 0.5);
+
+		if (still) {
+			if (shown !== k) wake();
+			return;
+		}
+		raf = requestAnimationFrame(frame);
+	}
+
+	const onpointer = (e: PointerEvent) => {
+		if (e.pointerType === 'mouse') want = [(e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2];
+	};
+	const onlost = (e: Event) => {
+		e.preventDefault();
+		dead = true;
+		onfail();
+	};
+	addEventListener('pointermove', onpointer, { passive: true });
+	document.addEventListener('visibilitychange', wake);
+	canvas.addEventListener('webglcontextlost', onlost);
+	const sizes = new ResizeObserver(fit);
+	sizes.observe(canvas);
+
+	let painted = '';
+
+	return {
+		/** Goes to a page. Drives there when another one is showing. */
+		async go(next: Scene) {
+			const mine = ++turnNo;
+			await loadLettering([...next.lines, ...next.season, ...next.numbers].join(' ')).catch(() => {});
+			if (dead || mine !== turnNo) return;
+
+			const moved = scene?.place !== next.place;
+			if (moved) layer = 1 - layer;
+			put(layer, paintTitle(size, next.lines));
+			boards[layer] = spot(next.place);
+			const fixed = JSON.stringify([next.numbers, next.season]);
+			if (painted !== fixed) {
+				painted = fixed;
+				put(GRID_LAYER, paintGrid(size, next.numbers));
+				put(LOGO_LAYER, paintLogo(size));
+				if (next.season.length) put(SEASON_LAYER, paintTitle(size, next.season));
+			}
+			gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+			// Only one title at a time where a board and a page share the road
+			const home = next.place === 'home';
+			boards[GRID_LAYER] = home ? spot('home') + GRID : NOWHERE;
+			boards[LOGO_LAYER] = home ? LEN * LOGO : NOWHERE;
+			boards[SEASON_LAYER] = home && next.season.length ? spot('season') : NOWHERE;
+
+			if (moved) {
+				const now = performance.now();
+				from = scene && visible && !calm.matches ? { place: scene.place, at: now } : undefined;
+				arrived = now;
+				shown = k;
+				lastS = NaN;
+			}
+			scene = next;
+			ready = true;
+			fit();
+		},
+		/** How far the page has scrolled, and whether any of the road is on screen */
+		scroll(progress: number, onscreen: boolean) {
+			k = progress;
+			visible = onscreen;
+			wake();
+		},
+		destroy() {
+			dead = true;
+			cancelAnimationFrame(raf);
+			sizes.disconnect();
+			removeEventListener('pointermove', onpointer);
+			document.removeEventListener('visibilitychange', wake);
+			canvas.removeEventListener('webglcontextlost', onlost);
+			gl.getExtension('WEBGL_lose_context')?.loseContext();
+		}
+	};
+}
+
+export type Road = NonNullable<ReturnType<typeof createRoad>>;
+
+/**
+ * Where a page's place shows in the finished view of the home page's lap, as
+ * shares of the window. The same sums as homeView at k = 1.
+ */
+export function onMap(place: Place, width: number, height: number) {
+	const lap = theLap();
+	const s = PLACES[place] * lap.len + 12;
+	const fov = 0.5;
+	const top = Math.max((262 * (height / width)) / (2 * fov), 215 / (2 * fov)) * 1.12;
+	const half = top * fov;
+	return {
+		x: 0.5 + (lerp(lap, lap.px, s) + 74) / (2 * half * (width / height)),
+		y: 0.5 + (lerp(lap, lap.py, s) + 6) / (2 * half)
+	};
+}

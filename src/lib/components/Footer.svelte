@@ -11,7 +11,7 @@
 	const year = new Date().getFullYear();
 </script>
 
-<footer>
+<footer class="tarmac">
 	<div class="wrap">
 		<div class="top">
 			<a href={localize('/', i18n.lang)} aria-label={i18n.t.nav.home}><Logo class="flogo" accent="full" /></a>
@@ -40,7 +40,8 @@
 <style>
 	footer {
 		padding-block: clamp(3.5rem, 7vw, 5.5rem) calc(2rem + env(safe-area-inset-bottom, 0px));
-		font-size: 0.875rem;
+		position: relative;
+		z-index: 1;
 		color: var(--fg-2);
 	}
 	.top {
@@ -49,7 +50,7 @@
 		padding-bottom: clamp(3rem, 6vw, 5rem);
 	}
 	footer :global(.flogo) {
-		width: min(100%, 22rem);
+		width: min(100%, 34rem);
 		color: var(--fg);
 	}
 	.side {
@@ -59,15 +60,23 @@
 	nav {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.75rem 2rem;
+		gap: 0 1.75rem;
 		color: var(--fg);
-		font-weight: 500;
+		font-size: 1.05rem;
+		font-weight: 650;
+	}
+	nav a,
+	.bottom a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
 	}
 	.bottom {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.75rem 2rem;
-		padding-top: 1.5rem;
+		align-items: center;
+		padding-top: 1rem;
 		border-top: 1px solid var(--hair);
 	}
 	/* Last line on its own on phones, in line with the rest on wide screens */

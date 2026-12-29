@@ -20,7 +20,7 @@
 		display: inline-flex;
 		align-items: baseline;
 		gap: 0.5rem;
-		font-size: 0.8125rem;
+		font-size: 0.95rem;
 		line-height: 1.35;
 		color: var(--fg-2);
 	}

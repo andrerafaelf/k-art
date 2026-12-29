@@ -1,63 +1,58 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import Arrow from './Arrow.svelte';
 	import { inview } from '#lib/motion.ts';
 
+	// Heading of a section: the title, an optional line above it, and beside it
+	// a note or a link to the page with everything
+
 	interface Props {
-		eyebrow: string;
-		/** Sector of the lap shown in the label, for example "S2" */
-		index?: string;
-		/** Title, one entry per line */
+		eyebrow?: string;
+		/** The title's parts, run together */
 		lines: string[];
-		/** Index of a line to set in the team blue; -1 for the last line */
-		accent?: number;
-		/** 1 when this is the page's own heading */
-		level?: 1 | 2;
+		href?: string;
+		link?: string;
 		children?: Snippet;
 	}
 
-	let { eyebrow, index, lines, accent, level = 2, children }: Props = $props();
+	let { eyebrow, lines, href, link, children }: Props = $props();
 </script>
 
 <header class="head" use:inview>
-	<div>
-		<p class="eyebrow rv">{#if index}<b>{index}</b> ·{/if} {eyebrow}</p>
-		<svelte:element this={level === 1 ? 'h1' : 'h2'} class="display {level === 1 ? 't-page' : 't-section'}">
-			{#each lines as line, i}
-				<span class="line"
-					><span class:accent={i === (accent !== undefined && accent < 0 ? lines.length + accent : accent)} style:--d="{60 + i * 90}ms">{line}</span></span
-				>
-			{/each}
-		</svelte:element>
+	<div class="rv">
+		{#if eyebrow}<p class="eyebrow">{eyebrow}</p>{/if}
+		<h2>{lines.join(' ')}</h2>
 	</div>
-	{#if children}
-		<div class="intro rv" style:--d="260ms">{@render children()}</div>
+	{#if children || href}
+		<div class="side rv" style:--d="90ms">
+			{#if children}<div class="note">{@render children()}</div>{/if}
+			{#if href}<a class="pagelink" {href}>{link} <Arrow /></a>{/if}
+		</div>
 	{/if}
 </header>
 
 <style>
 	.head {
-		display: grid;
-		gap: 2rem;
-		align-items: end;
-		margin-bottom: clamp(3rem, 6vw, 5.5rem);
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 0.75rem 3rem;
+		margin-bottom: clamp(1.75rem, 3.2vw, 2.75rem);
 	}
-	.display {
-		margin-top: 1.6rem;
+	h2 {
+		margin-top: 0.35rem;
+		font-size: var(--t-section);
 	}
-	.intro {
+	.side {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 2rem;
+	}
+	.note {
 		max-width: 30rem;
 		color: var(--fg-2);
-		font-size: 1.0625rem;
 		text-wrap: pretty;
-	}
-
-	@media (min-width: 960px) {
-		.head {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
-			gap: 4rem;
-		}
-		.intro {
-			padding-bottom: 0.4rem;
-		}
 	}
 </style>

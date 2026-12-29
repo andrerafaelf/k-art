@@ -31,8 +31,8 @@ const same = (s: string): L => ({ pt: s, en: s });
 const EYEBROW: L = { pt: 'Linha pequena por cima do título', en: 'Small line above the title' };
 const TITLE: L = { pt: 'Título', en: 'Title' };
 const TITLE_HINT: L = {
-	pt: 'Uma linha do título por linha. A última aparece no azul da equipa.',
-	en: 'One line of the title per row. The last one is set in the team blue.'
+	pt: 'Uma linha do título por linha. No topo da página o título é pintado na pista, com a última linha a verde-lima.',
+	en: 'One line of the title per row. At the top of the page the title is painted on the track, with the last row in lime.'
 };
 const INTRO: L = { pt: 'Introdução', en: 'Introduction' };
 const EMPTY: L = { pt: 'Texto quando ainda não há nada para mostrar', en: 'Text while there is nothing to show yet' };

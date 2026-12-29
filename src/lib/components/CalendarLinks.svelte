@@ -27,9 +27,7 @@
 		gap: 0.85rem;
 	}
 	.label {
-		font-size: 0.68rem;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
+		font-weight: 650;
 		color: var(--fg-2);
 	}
 	/* On phones the subscription gets its own row, the other two share one */
@@ -46,27 +44,22 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.6rem;
-		height: 2.6rem;
-		padding-inline: 0.95rem;
-		border: 1px solid var(--hair-2);
-		border-radius: 2px;
-		font-family: var(--mono);
-		font-size: 0.72rem;
-		font-weight: 600;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
+		min-height: 2.75rem;
+		padding-inline: 1rem;
+		background: var(--veil);
+		font-weight: 650;
 		color: var(--fg);
 		transition:
-			border-color 0.3s,
-			background-color 0.3s;
+			background-color 0.3s,
+			color 0.3s;
 	}
 	a:hover {
-		border-color: var(--lime);
-		background: rgb(214 249 6 / 0.06);
+		background: var(--fg);
+		color: var(--bg);
 	}
 	a :global(svg) {
-		width: 0.7rem;
-		color: var(--lime);
+		width: 0.8rem;
+		color: var(--pop);
 	}
 
 	@media (min-width: 480px) {

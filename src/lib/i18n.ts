@@ -42,6 +42,7 @@ const en = {
 	hero: {
 		meet: 'Meet the drivers',
 		season: (y: number) => `${y} season`,
+		length: '1040 metres a lap.',
 		lightsIn: 'Lights out in',
 		round: (r: number, n: number) => `Round ${r} of ${n}`,
 		units: ['d', 'h', 'm', 's']
@@ -333,7 +334,8 @@ const pt: Messages = {
 	},
 	hero: {
 		meet: 'Conheça os pilotos',
-		season: (y) => `Temporada ${y}`,
+		season: (y: number) => `Temporada ${y}`,
+		length: '1040 metros por volta.',
 		lightsIn: 'Luzes apagam em',
 		round: (r, n) => `${r}.ª prova de ${n}`,
 		units: ['d', 'h', 'm', 's']

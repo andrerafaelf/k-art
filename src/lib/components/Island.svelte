@@ -5,8 +5,6 @@
 	import { BOX, COAST, CONTOURS, PLACES } from '#lib/madeira.ts';
 	import Track from './Track.svelte';
 
-	let { index }: { index?: string } = $props();
-
 	const i18n = useI18n();
 	const t = $derived(i18n.t.madeira);
 	const facts = $derived(
@@ -27,9 +25,9 @@
 	const ROUTE = `M${faial.x} ${faial.y}C${faial.x + 60} ${faial.y - 50} ${x1 + 30} ${y0 - 30} ${x1 + 130} ${y0 - 62}`;
 </script>
 
-<section id="madeira" class="island">
+<section id="madeira" class="island paper tarmac">
 	<div class="wrap">
-		<SectionHead {index} eyebrow={i18n.text('team.madeira.eyebrow')} lines={i18n.lines('team.madeira.title')} accent={-1}>
+		<SectionHead eyebrow={i18n.text('team.madeira.eyebrow')} lines={i18n.lines('team.madeira.title')}>
 			<p>{i18n.text('team.madeira.intro')}</p>
 		</SectionHead>
 
@@ -142,10 +140,8 @@
 	.route-label,
 	.pin text {
 		font-family: var(--font);
-		font-size: 12px;
-		font-weight: 600;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
+		font-size: 14px;
+		font-weight: 700;
 		fill: var(--fg);
 		paint-order: stroke;
 		stroke: var(--bg);
@@ -157,8 +153,6 @@
 	}
 	.pin .sub {
 		font-weight: 500;
-		letter-spacing: 0.06em;
-		text-transform: none;
 		fill: var(--fg-2);
 	}
 	.peak {
@@ -184,7 +178,6 @@
 	.facts {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		border-top: 1px solid var(--hair-2);
 	}
 	.facts div {
 		padding: 1.5rem 1.25rem 1.75rem 0;
@@ -199,17 +192,15 @@
 	}
 	dt small {
 		margin-left: 0.2rem;
-		font-size: 0.32em;
-		font-stretch: 100%;
-		font-weight: 600;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-		color: var(--lime);
+		font-size: 0.42em;
+		font-stretch: 85%;
+		font-weight: 750;
+		letter-spacing: 0;
+		color: var(--pop);
 	}
 	dd {
 		margin-top: 0.75rem;
 		max-width: 17rem;
-		font-size: 0.875rem;
 		color: var(--fg-2);
 	}
 

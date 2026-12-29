@@ -53,7 +53,7 @@
 
 	{#if data.others.length}
 		<aside class="wrap more">
-			<p class="eyebrow">{i18n.text('news.eyebrow')}</p>
+			<h2>{i18n.lines('news.title').join(' ')}</h2>
 			<ul>
 				{#each data.others as post (post.id)}
 					<li><PostCard {post} /></li>
@@ -80,19 +80,19 @@
 
 <style>
 	main {
-		padding-top: calc(var(--nav-h) + clamp(2.5rem, 6vw, 5rem));
+		padding-top: var(--page-top);
 		padding-bottom: var(--section);
 	}
 	.head {
-		max-width: 62rem;
+		max-width: none;
 	}
 	.back {
 		display: inline-flex;
+		min-height: 2.75rem;
 		align-items: center;
 		gap: 0.6rem;
-		margin-bottom: clamp(2rem, 5vw, 3.5rem);
-		font-size: 0.875rem;
-		font-weight: 600;
+		margin-bottom: clamp(1rem, 2.4vw, 2rem);
+		font-weight: 700;
 		color: var(--fg-2);
 		transition: color 0.3s;
 	}
@@ -101,28 +101,20 @@
 	}
 	.back :global(svg) {
 		width: 0.9rem;
-		color: var(--lime);
+		color: var(--pop);
 	}
 	time {
 		display: block;
-		font-size: 0.75rem;
-		font-weight: 600;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-		color: var(--fg-3);
+		color: var(--fg-2);
 	}
 	h1 {
-		margin-top: 1.25rem;
+		max-width: 14em;
+		margin-top: 0.5rem;
 		font-size: var(--t-page);
-		font-weight: 800;
-		font-stretch: 115%;
-		letter-spacing: -0.035em;
-		line-height: 1;
-		text-wrap: balance;
 	}
 	.lead {
 		max-width: 40rem;
-		margin-top: 1.75rem;
+		margin-top: 1.25rem;
 	}
 	.cover {
 		margin-top: clamp(2.5rem, 5vw, 4rem);
@@ -154,7 +146,12 @@
 	.more {
 		margin-top: var(--section);
 		padding-top: 2rem;
-		border-top: 1px solid var(--hair);
+		border-top: 0;
+	}
+	.more h2 {
+		padding-top: 2rem;
+		border-top: 3px solid var(--fg);
+		font-size: var(--t-section);
 	}
 	.more ul {
 		display: grid;

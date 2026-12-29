@@ -2,6 +2,9 @@
 	import { page } from '$app/state';
 	import Nav from '#lib/components/Nav.svelte';
 	import Footer from '#lib/components/Footer.svelte';
+	import Road from '#lib/components/Road.svelte';
+	import { setRoad } from '#lib/road/road.svelte.ts';
+	import '../../site.css';
 	import { setI18n, alternatePath, siteLinks, pageOf } from '#lib/i18n.ts';
 
 	let { data, children } = $props();
@@ -10,6 +13,10 @@
 		() => data.lang,
 		() => data.texts
 	);
+
+	setRoad();
+	/** News posts, products and the visitor's list open on plain paper, everything else on the road */
+	const over = $derived(!page.error && !/slug|list=/.test(page.route.id ?? ''));
 
 	const pt = $derived(page.url.origin + alternatePath(page.url.pathname, 'pt'));
 	const en = $derived(page.url.origin + alternatePath(page.url.pathname, 'en'));
@@ -32,7 +39,14 @@
 	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
+<div class="site">
+<Road
+	numbers={data.pilots.map((p) => p.number)}
+	season={data.season.length ? [i18n.t.nav.season, String(data.settings.seasonYear)] : []}
+/>
+
 <Nav
+	{over}
 	settings={data.settings}
 	{links}
 	current={pageOf(page.url.pathname)}
@@ -42,3 +56,4 @@
 {@render children()}
 
 <Footer settings={data.settings} {links} />
+</div>

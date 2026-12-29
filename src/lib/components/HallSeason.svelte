@@ -3,8 +3,8 @@
 	import { tr, type SeasonArchive } from '#lib/content.ts';
 	import { useI18n } from '#lib/i18n.ts';
 
-	// One archived season. "card" for the homepage, "full" for the Hall of Fame page.
-	let { s, variant = 'card' }: { s: SeasonArchive; variant?: 'card' | 'full' } = $props();
+	// One archived season, told from its year
+	let { s }: { s: SeasonArchive } = $props();
 
 	const i18n = useI18n();
 	const t = $derived(i18n.t.hall);
@@ -17,188 +17,95 @@
 	]);
 </script>
 
-<article class="season {variant}" class:striped={titles.length > 0}>
-	<span class="year" aria-hidden="true">{s.year}</span>
-
-	<div class="body">
-		<p class="tag mono"><span>{s.year}</span>{#if titles.length}<span class="win"><Trophy /> {titles.length}</span>{/if}</p>
+<article>
+	<p class="year num">{s.year}</p>
+	<div>
 		<h3>{tr(s.headline, i18n.lang)}</h3>
-		{#if variant === 'full' && tr(s.summary, i18n.lang)}
-			<p class="summary">{tr(s.summary, i18n.lang)}</p>
-		{/if}
-
-		<dl class="stats">
-			{#each stats as x}
-				<div><dt class="mono">{x.l}</dt><dd class="mono">{x.v}</dd></div>
-			{/each}
-		</dl>
-
+		{#if tr(s.summary, i18n.lang)}<p class="summary">{tr(s.summary, i18n.lang)}</p>{/if}
 		{#if titles.length}
-			<ul class="titles">
-				{#each variant === 'full' ? titles : titles.slice(0, 1) as title}
-					<li><Trophy /> {title}</li>
-				{/each}
+			<ul>
+				{#each titles as title}<li><Trophy /> {title}</li>{/each}
 			</ul>
 		{/if}
-
-		{#if variant === 'full' && s.lineup}
-			<p class="lineup mono"><span>{t.lineup}</span> {s.lineup}</p>
-		{/if}
+		{#if s.lineup}<p class="lineup">{t.lineup}: {s.lineup}</p>{/if}
 	</div>
+	<dl>
+		{#each stats as x}
+			<div><dt>{x.l}</dt><dd class="num">{x.v}</dd></div>
+		{/each}
+	</dl>
 </article>
 
 <style>
-	.season {
-		position: relative;
-		isolation: isolate;
-		overflow: hidden;
-		background: linear-gradient(160deg, var(--bg-2), var(--bg-1) 60%);
-		box-shadow: inset 0 0 0 1px var(--hair-2);
-		transition: box-shadow 0.4s;
+	article {
+		display: grid;
+		gap: 1.25rem 3rem;
+		padding-block: clamp(1.75rem, 3.4vw, 3rem);
+		border-top: 3px solid var(--fg);
 	}
-	.season:hover {
-		box-shadow: inset 0 0 0 1px rgb(214 249 6 / 0.45);
-	}
-
-	/* Giant outlined year behind the content */
 	.year {
-		position: absolute;
-		z-index: -1;
-		right: -0.06em;
-		bottom: -0.2em;
-		font-size: 9rem;
-		font-style: italic;
-		font-stretch: 70%;
-		font-weight: 900;
-		line-height: 1;
-		letter-spacing: -0.04em;
-		color: transparent;
-		-webkit-text-stroke: 1.5px rgb(255 255 255 / 0.1);
-		transition:
-			-webkit-text-stroke-color 0.5s,
-			translate 0.9s var(--ease-out);
-	}
-	.season:hover .year {
-		-webkit-text-stroke-color: rgb(214 249 6 / 0.55);
-		translate: -0.04em 0;
-	}
-
-	.body {
-		display: flex;
-		flex-direction: column;
-		height: 100%;
-		padding: 1.5rem 1.5rem 1.75rem;
-	}
-	.tag {
-		display: flex;
-		justify-content: space-between;
-		font-size: 0.72rem;
-		letter-spacing: 0.18em;
-		color: var(--fg-2);
-	}
-	.win {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35rem;
-		color: var(--lime);
-	}
-	.win :global(svg) {
-		width: 0.9rem;
+		font-size: clamp(5rem, 13vw, 11.5rem);
+		letter-spacing: -0.03em;
 	}
 	h3 {
-		margin-top: 2.25rem;
-		font-size: var(--t-card);
-		font-style: italic;
-		font-stretch: 125%;
-		font-weight: 900;
-		letter-spacing: -0.035em;
-		line-height: 0.95;
-		text-transform: uppercase;
-		text-wrap: balance;
+		font-size: clamp(1.8rem, 2.7vw, 2.6rem);
 	}
 	.summary {
+		max-width: 38rem;
+		margin-top: 0.8rem;
+		font-size: var(--t-lead);
+		color: var(--fg-2);
+		text-wrap: pretty;
+	}
+	ul {
+		display: grid;
+		gap: 0.45rem;
+		margin: 1.1rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	li {
+		display: flex;
+		gap: 0.6rem;
+		font-weight: 650;
+		line-height: 1.35;
+	}
+	li :global(svg) {
+		flex-shrink: 0;
+		width: 1.15rem;
+		height: 1.35em;
+		color: var(--pop);
+	}
+	.lineup {
 		margin-top: 1rem;
-		max-width: 40rem;
 		color: var(--fg-2);
 	}
-	.stats {
+	dl {
 		display: grid;
 		grid-template-columns: repeat(4, auto);
 		justify-content: start;
-		gap: 0.25rem 1.5rem;
-		margin-top: 1.5rem;
+		align-content: start;
+		gap: 1rem 1.75rem;
 	}
-	.stats div {
+	dl div {
 		display: flex;
 		flex-direction: column-reverse;
-		gap: 0.2rem;
+		justify-content: flex-end;
+		gap: 0.3rem;
 	}
 	dt {
-		font-size: 0.6rem;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-		color: var(--fg-3);
-	}
-	dd {
-		font-size: 1.5rem;
-		font-weight: 600;
-		line-height: 1;
-	}
-	.titles {
-		display: grid;
-		gap: 0.5rem;
-		margin: 1.5rem 0 0;
-		padding: 1rem 0 0;
-		list-style: none;
-		border-top: 1px solid var(--hair);
-	}
-	.titles li {
-		display: flex;
-		gap: 0.6rem;
-		font-size: 0.9375rem;
-		font-weight: 600;
-		line-height: 1.35;
-	}
-	.titles :global(svg) {
-		flex-shrink: 0;
-		width: 1.05rem;
-		margin-top: 0.1rem;
-		color: var(--lime);
-	}
-	.lineup {
-		margin-top: 1.25rem;
-		font-size: 0.75rem;
-		letter-spacing: 0.06em;
+		font-size: 0.95rem;
 		color: var(--fg-2);
 	}
-	.lineup span {
-		margin-right: 0.5rem;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-		color: var(--fg-3);
+	dd {
+		font-size: 2.5rem;
 	}
-
-	/* Full width on the Hall of Fame page */
-	.full .year {
-		font-size: clamp(8rem, 16vw, 14rem);
-	}
-	.full .body {
-		padding: clamp(1.75rem, 4vw, 3rem);
-	}
-	.full h3 {
-		font-size: var(--t-section);
-	}
-	.full .stats {
-		gap: 0.25rem clamp(1.5rem, 4vw, 3.5rem);
-		margin-top: 2rem;
-	}
-	.full dd {
-		font-size: var(--t-figure);
-	}
-	.full .titles {
-		max-width: 44rem;
-	}
-	.full .titles li {
-		font-size: 1.0625rem;
+	@media (min-width: 1000px) {
+		article {
+			grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) auto;
+		}
+		dl {
+			grid-template-columns: repeat(2, 5rem);
+		}
 	}
 </style>

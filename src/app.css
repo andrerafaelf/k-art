@@ -16,6 +16,14 @@
 	--lime: #d6f906;
 	--plate: #feda00;
 	--black: #0a0a0b;
+	/* Lime and blue as text; the public site darkens them on paper (site.css) */
+	--tint: var(--blue);
+	--pop: var(--lime);
+	--veil: rgb(255 255 255 / 0.06);
+	/* The same two as text; the public site darkens them on paper (site.css) */
+	--tint: var(--blue);
+	--pop: var(--lime);
+	--veil: rgb(255 255 255 / 0.06);
 	/* Timing-screen colours, used only where the data means it */
 	--purple: #b54dff;
 	--green: #2fe08a;

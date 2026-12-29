@@ -28,7 +28,7 @@
 {#if pilot}
 	<dialog
 		bind:this={dialog}
-		class="sheet {pilot.accent}"
+		class="sheet tarmac {pilot.accent}"
 		aria-labelledby="pilot-name"
 		onclick={(e) => e.target === dialog && dialog.close()}
 	>
@@ -37,12 +37,12 @@
 				{#if pilot.photo}
 					<img src={pilot.photo} alt="" />
 				{/if}
-				<span class="big num" aria-hidden="true">{pilot.number}</span>
+				<span class="big num" style:--n={String(pilot.number).length} aria-hidden="true">{pilot.number}</span>
 				<button class="close" onclick={() => dialog?.close()} aria-label={t.close}>
 					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg>
 				</button>
 				<div class="plate-who">
-					<span class="cat"><Flag code={pilot.country} />#{pilot.number}, {pilot.category}</span>
+					<span class="cat"><Flag code={pilot.country} />{pilot.photo ? `${pilot.number}, ` : ''}{pilot.category}</span>
 					<h3 id="pilot-name">
 						<span class="first">{pilot.first}</span>
 						<span class="last">{pilot.last}</span>
@@ -136,12 +136,12 @@
 		flex-shrink: 0;
 		display: flex;
 		align-items: flex-end;
-		min-height: 20rem;
+		min-height: 25rem;
 		padding: 1.75rem;
 		overflow: hidden;
 		isolation: isolate;
-		background: var(--accent);
-		color: var(--black);
+		background: var(--plate);
+		color: var(--ink);
 	}
 	.plate.photo img {
 		position: absolute;
@@ -157,7 +157,7 @@
 		position: absolute;
 		inset: 0;
 		z-index: -1;
-		background: linear-gradient(to top, var(--accent) 12%, transparent 65%);
+		background: linear-gradient(to top, var(--ink) 8%, transparent 62%);
 	}
 	.plate.photo .big {
 		display: none;
@@ -166,18 +166,16 @@
 		z-index: 1;
 	}
 	.plate.photo {
-		min-height: 26rem;
+		min-height: min(30rem, 62svh);
+		color: #fff;
 	}
 	.big {
 		position: absolute;
-		top: -0.02em;
-		right: -0.03em;
-		font-size: 21rem;
-		font-stretch: 62%;
-		font-weight: 900;
-		letter-spacing: -0.04em;
-		line-height: 0.78;
-		color: rgb(0 0 0 / 0.12);
+		top: 1.5rem;
+		left: 1.5rem;
+		font-size: calc(24rem / max(var(--n), 1.8));
+		font-stretch: 78%;
+		line-height: 0.74;
 	}
 	.close {
 		position: absolute;
@@ -211,10 +209,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.6rem;
-		font-size: 0.75rem;
-		font-weight: 600;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
+		font-weight: 700;
 	}
 	.plate .cat :global(.flag) {
 		font-size: 1rem;
@@ -223,21 +218,15 @@
 	h3 {
 		display: flex;
 		flex-direction: column;
-		margin-top: 0.75rem;
+		margin-top: 0.4rem;
 	}
 	h3 .first {
-		color: rgb(0 0 0 / 0.6);
-		font-size: 1.25rem;
-		font-weight: 500;
+		font-size: 1.7rem;
+		font-weight: 600;
 	}
 	h3 .last {
-		font-size: clamp(2.75rem, 9vw, 4rem);
-		font-weight: 800;
-		font-style: italic;
-		font-stretch: 125%;
-		letter-spacing: -0.03em;
-		line-height: 0.95;
-		text-transform: uppercase;
+		font-size: clamp(3.2rem, 11vw, 4.6rem);
+		overflow-wrap: anywhere;
 	}
 
 	.body {
@@ -245,11 +234,6 @@
 		padding: 2rem 1.75rem;
 	}
 	.specs dt {
-		margin-top: 0.4rem;
-		font-size: 0.7rem;
-		font-weight: 600;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
 		color: var(--fg-3);
 	}
 	.specs {
@@ -273,10 +257,11 @@
 		font-size: 1.1rem;
 	}
 	.specs dt {
-		margin: 0 0 0.35rem;
+		margin: 0 0 0.1rem;
 	}
 	.specs dd {
-		font-weight: 500;
+		font-size: 1.15rem;
+		font-weight: 650;
 	}
 
 	.pager {
@@ -308,10 +293,8 @@
 	}
 	.pager small {
 		display: block;
-		font-size: 0.7rem;
-		font-weight: 600;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
+		font-size: 0.95rem;
+		font-weight: 500;
 		color: var(--fg-3);
 	}
 </style>

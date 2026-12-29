@@ -52,9 +52,8 @@
 		height: 2.4rem;
 		padding-inline: 0.4rem;
 		background: var(--black);
-		color: var(--lime);
-		font-style: italic;
-		font-stretch: 70%;
+		color: var(--pop);
+				font-stretch: 70%;
 		font-weight: 800;
 		font-size: 1.35rem;
 		font-variant-numeric: tabular-nums;
@@ -72,7 +71,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.6rem;
-		font-size: 0.875rem;
+		font-size: 0.95rem;
 		white-space: nowrap;
 	}
 	.go :global(svg) {

@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 	import Meta from '#lib/components/Meta.svelte';
-	import SectionHead from '#lib/components/SectionHead.svelte';
+	import Opening from '#lib/components/Opening.svelte';
 	import ProductCard from '#lib/components/ProductCard.svelte';
 	import Glyph from '#lib/components/Glyph.svelte';
 	import Arrow from '#lib/components/Arrow.svelte';
@@ -71,12 +71,12 @@
 
 <Meta title={t.metaTitle} description={t.metaDescription} />
 
-<main class="shop">
-	<div class="wrap">
-		<SectionHead level={1} eyebrow={i18n.text('shop.eyebrow')} lines={i18n.lines('shop.title')} accent={-1}>
-			<p>{i18n.text('shop.intro')}</p>
-		</SectionHead>
+<main>
+	<Opening place="shop" eyebrow={i18n.text('shop.eyebrow')} lines={i18n.lines('shop.title')}>
+		<p>{i18n.text('shop.intro')}</p>
+	</Opening>
 
+	<div class="paper shop"><div class="wrap">
 		{#if products.length}
 			<div class="tools">
 				<div class="cats" role="group" aria-label={t.filters}>
@@ -120,12 +120,12 @@
 		{:else}
 			<p class="empty">{i18n.text('shop.empty')}</p>
 		{/if}
-	</div>
+	</div></div>
 </main>
 
 <style>
 	.shop {
-		padding-block: var(--page-top) var(--section);
+		padding-block: clamp(2rem, 4vw, 3rem) var(--section);
 	}
 	.empty {
 		padding-block: 2rem 4rem;
@@ -154,13 +154,11 @@
 	/* Slanted like the stroke in the logo */
 	.chip-btn {
 		flex-shrink: 0;
-		height: 2.5rem;
+		height: 2.75rem;
 		padding: 0 0.95rem;
 		box-shadow: inset 0 0 0 1px var(--hair-2);
-		font-size: 0.75rem;
+		font-size: 0.98rem;
 		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 		white-space: nowrap;
 		color: var(--fg-2);
 		transform: skewX(-12deg);
@@ -230,7 +228,7 @@
 
 	.count {
 		margin-block: 1.25rem 1.5rem;
-		font-size: 0.8125rem;
+		font-size: 0.95rem;
 		color: var(--fg-3);
 	}
 
@@ -255,7 +253,7 @@
 		margin-top: clamp(3rem, 6vw, 4.5rem);
 		padding-top: 1.25rem;
 		border-top: 1px solid var(--hair);
-		font-size: 0.875rem;
+		font-size: 0.95rem;
 		color: var(--fg-3);
 	}
 

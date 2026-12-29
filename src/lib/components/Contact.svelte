@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Arrow from './Arrow.svelte';
+	import Opening from './Opening.svelte';
 	import ContactForm from './ContactForm.svelte';
 	import type { Settings } from '#lib/content.ts';
 	import type { ContactResult } from '#lib/contact.ts';
@@ -12,24 +13,17 @@
 
 	const i18n = useI18n();
 	const t = $derived(i18n.t.contact);
-	const title = $derived(i18n.lines('contact.title'));
 	// The address may only break after the @, never at the hyphen in the domain
 	const address = $derived(settings.email.split(/(?<=@)/));
 </script>
 
 <section class="contact">
-	<header class="wrap head" use:inview>
-		<p class="eyebrow rv">{i18n.text('contact.eyebrow')}</p>
-		<h1 class="display">
-			{#each title as line, i}
-				<span class="line"><span class:accent={i === title.length - 1} style:--d="{80 + i * 90}ms">{line}</span></span>
-			{/each}
-		</h1>
-		<p class="lead rv" style:--d="240ms">{i18n.text('contact.lead')}</p>
-	</header>
+	<Opening place="contact" eyebrow={i18n.text('contact.eyebrow')} lines={i18n.lines('contact.title')}>
+		<p>{i18n.text('contact.lead')}</p>
+	</Opening>
 
 	<!-- A form posted without JavaScript comes back here -->
-	<div id="contact" class="panel">
+	<div id="contact" class="paper panel">
 		<div class="wrap grid" use:inview>
 			<div class="rv" style:--d="260ms">
 				<ContactForm {result} email={settings.email} />
@@ -67,21 +61,10 @@
 </section>
 
 <style>
-	.head {
-		padding-block: var(--page-top) clamp(3rem, 6vw, 5rem);
-	}
-	h1 {
-		margin-top: 1.75rem;
-		font-size: var(--t-page);
-	}
-	.lead {
-		max-width: 32rem;
-		margin-top: 1.75rem;
-	}
-
 	.panel {
 		--fg: var(--black);
-		--fg-2: rgb(10 10 11 / 0.7);
+		--fg-2: #2c363b;
+		--tint: var(--ink);
 		padding-block: clamp(3rem, 6vw, 5rem) clamp(4rem, 8vw, 6rem);
 		background: var(--lime);
 		color: var(--black);
@@ -92,7 +75,7 @@
 	}
 	.panel ::selection {
 		background: var(--black);
-		color: var(--lime);
+		color: var(--pop);
 	}
 
 	.grid {
@@ -102,18 +85,13 @@
 
 	.side > div {
 		padding-block: 1.15rem 1.5rem;
-		border-top: 1px solid rgb(10 10 11 / 0.25);
+		border-top: 1px solid rgb(14 20 24 / 0.3);
 	}
 	.side > div:first-child {
 		border-top: 2px solid var(--black);
 	}
 	.side h2 {
-		padding-top: 0.4rem;
-		font-size: 0.75rem;
-		font-weight: 700;
-		letter-spacing: 0.14em;
-		line-height: 1.2;
-		text-transform: uppercase;
+		font-size: 1.6rem;
 	}
 	.side p {
 		margin-top: 0.6rem;
@@ -132,9 +110,9 @@
 		justify-content: space-between;
 		gap: 1rem;
 		margin-top: 0.75rem;
-		font-weight: 800;
-		font-stretch: 115%;
-		letter-spacing: -0.03em;
+		font-weight: 750;
+		font-stretch: 90%;
+		letter-spacing: -0.02em;
 		line-height: 1.05;
 	}
 	/* As large as fits on one line beside the icon, from the address length
@@ -153,7 +131,7 @@
 		aspect-ratio: 1;
 		border-radius: 50%;
 		background: var(--black);
-		color: var(--lime);
+		color: var(--pop);
 		transition: scale 0.5s var(--ease-out);
 	}
 	.ico :global(svg) {

@@ -54,7 +54,7 @@
 		overscroll-behavior-x: contain;
 		scroll-snap-type: x mandatory;
 		scrollbar-width: none;
-		background: var(--bg-2);
+		background: var(--bg-1);
 	}
 	.track::-webkit-scrollbar {
 		display: none;
@@ -80,7 +80,7 @@
 		flex: 0 0 4.5rem;
 		aspect-ratio: 1;
 		background: var(--bg-2);
-		opacity: 0.55;
+		opacity: 0.7;
 		transition: opacity 0.3s;
 	}
 	.thumbs button:hover,

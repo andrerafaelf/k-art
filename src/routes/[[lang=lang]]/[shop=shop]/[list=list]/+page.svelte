@@ -260,7 +260,7 @@
 		place-items: center;
 		aspect-ratio: 1;
 		overflow: hidden;
-		background: var(--bg-2);
+		background: var(--bg-1);
 	}
 	.thumb img {
 		width: 100%;
@@ -269,7 +269,7 @@
 	}
 	.thumb svg {
 		width: 55%;
-		fill: rgb(255 255 255 / 0.06);
+		fill: var(--bg-3);
 	}
 	.what {
 		grid-area: what;
@@ -282,18 +282,18 @@
 		line-height: 1.3;
 	}
 	a.name:hover {
-		color: var(--blue);
+		color: var(--tint);
 	}
 	.detail {
 		margin-top: 0.2rem;
-		font-size: 0.8125rem;
+		font-size: 0.95rem;
 		color: var(--fg-3);
 	}
 	.problem {
 		margin-top: 0.4rem;
-		font-size: 0.8125rem;
+		font-size: 0.95rem;
 		font-weight: 600;
-		color: var(--lime);
+		color: var(--pop);
 	}
 	.bad .name,
 	.bad .thumb {
@@ -307,21 +307,21 @@
 		gap: 0.4rem 0.9rem;
 	}
 	.each {
-		font-size: 0.8125rem;
+		font-size: 0.95rem;
 		color: var(--fg-3);
 	}
 	.sum {
 		grid-area: sum;
 		align-self: center;
 		font-weight: 800;
-		font-stretch: 110%;
+		font-stretch: 85%;
 		font-variant-numeric: tabular-nums;
 		text-align: right;
 		white-space: nowrap;
 	}
 	.sum.request {
 		max-width: 7rem;
-		font-size: 0.8125rem;
+		font-size: 0.95rem;
 		font-weight: 600;
 		line-height: 1.3;
 		color: var(--fg-2);
@@ -333,9 +333,9 @@
 		right: 0;
 		display: grid;
 		place-items: center;
-		width: 2rem;
-		height: 2rem;
-		margin: -0.35rem -0.4rem 0 0;
+		width: 2.75rem;
+		height: 2.75rem;
+		margin: -0.6rem -0.9rem 0 0;
 		color: var(--fg-3);
 		transition: color 0.3s;
 	}
@@ -350,27 +350,24 @@
 	.summary {
 		align-self: start;
 		padding: 1.75rem 1.5rem 1.5rem;
-		background: var(--bg-2);
+		background: var(--bg-1);
 	}
 	.k {
-		font-size: 0.75rem;
+		font-size: 0.98rem;
 		font-weight: 700;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
 		color: var(--fg-2);
 	}
 	.v {
 		margin-top: 0.6rem;
 		font-size: var(--t-figure);
-		font-style: italic;
-		font-stretch: 70%;
+				font-stretch: 70%;
 		font-weight: 800;
 		font-variant-numeric: tabular-nums;
 		line-height: 1;
 	}
 	.s {
 		margin-top: 0.4rem;
-		font-size: 0.8125rem;
+		font-size: 0.95rem;
 		color: var(--fg-3);
 	}
 	.ways {
@@ -383,19 +380,20 @@
 	}
 	.terms {
 		margin-top: 1.25rem;
-		font-size: 0.8125rem;
+		font-size: 0.95rem;
 		color: var(--fg-3);
 	}
 	.clear {
+		min-height: 2.75rem;
 		margin-top: 1rem;
-		font-size: 0.8125rem;
+		font-size: 0.95rem;
 		color: var(--fg-2);
 	}
 
 	/* ---------- send ---------- */
 	.panel {
 		--fg: var(--black);
-		--fg-2: rgb(10 10 11 / 0.7);
+		--fg-2: #2c363b;
 		padding-block: clamp(3rem, 6vw, 5rem) clamp(4rem, 8vw, 6rem);
 		background: var(--lime);
 		color: var(--black);
@@ -406,7 +404,7 @@
 	}
 	.panel :global(::selection) {
 		background: var(--black);
-		color: var(--lime);
+		color: var(--pop);
 	}
 	.grid {
 		display: grid;
@@ -421,7 +419,7 @@
 	.privacy {
 		max-width: 34rem;
 		margin-top: 1.5rem;
-		font-size: 0.8125rem;
+		font-size: 0.95rem;
 		color: var(--fg-2);
 	}
 
@@ -448,7 +446,7 @@
 
 	@media (min-width: 720px) {
 		.line-item {
-			grid-template-columns: 5.5rem minmax(0, 1fr) auto 7rem 2rem;
+			grid-template-columns: 5.5rem minmax(0, 1fr) auto 7rem 2.75rem;
 			grid-template-areas: 'thumb what count sum remove';
 			align-items: center;
 			gap: 1.5rem;

@@ -1,32 +1,25 @@
 <script lang="ts">
-	import Arrow from './Arrow.svelte';
+	import Kerb from './Kerb.svelte';
 	import type { Settings } from '#lib/content.ts';
 	import { useI18n, pagePath } from '#lib/i18n.ts';
 	import { inview } from '#lib/motion.ts';
 
 	// The last stop on the home page, in lime: a way to the contact page and the address
 
-	let { settings, index }: { settings: Settings; index: string } = $props();
+	let { settings }: { settings: Settings } = $props();
 
 	const i18n = useI18n();
-	const t = $derived(i18n.t.contact);
 </script>
 
-<section id="contact" class="band" data-sector>
+<Kerb />
+<section id="contact" class="band">
 	<div class="wrap" use:inview>
-		<div>
-			<p class="eyebrow rv"><b>{index}</b> · {i18n.text('contact.eyebrow')}</p>
-			<h2 class="display">
-				{#each i18n.lines('contact.title') as line, i}
-					<span class="line"><span style:--d="{80 + i * 90}ms">{line}</span></span>
-				{/each}
-			</h2>
-		</div>
-		<div class="side rv" style:--d="240ms">
+		<h2 class="rv">{#each i18n.lines('contact.title') as line}<span>{line}</span>{' '}{/each}</h2>
+		<div class="side rv" style:--d="90ms">
 			<p>{i18n.text('contact.lead')}</p>
 			<div class="actions">
-				<a class="btn" href={pagePath('contact', i18n.lang)}>{i18n.t.nav.cta} <Arrow /></a>
-				<a class="ulink mail" href="mailto:{settings.email}">{settings.email}</a>
+				<a class="btn" href={pagePath('contact', i18n.lang)}>{i18n.t.nav.cta}</a>
+				<a class="mail" href="mailto:{settings.email}">{settings.email}</a>
 			</div>
 		</div>
 	</div>
@@ -34,67 +27,58 @@
 
 <style>
 	.band {
-		--fg: var(--black);
-		--fg-2: rgb(10 10 11 / 0.7);
-		padding-block: clamp(4rem, 8vw, 7rem);
+		--tint: var(--ink);
+		padding-block: clamp(3rem, 6vw, 5.5rem);
 		background: var(--lime);
-		color: var(--black);
-	}
-	.band :focus-visible {
-		outline-color: var(--black);
-	}
-	.band ::selection {
-		background: var(--black);
-		color: var(--lime);
+		color: var(--ink);
 	}
 	.wrap {
 		display: grid;
-		gap: 2.5rem;
+		gap: 1.75rem 4rem;
 		align-items: end;
 	}
-	.eyebrow::before {
-		background: var(--black);
-	}
-	.eyebrow b {
-		color: var(--black);
-	}
 	h2 {
-		margin-top: 1.6rem;
-		font-size: var(--t-page);
+		font-size: clamp(4rem, 13vw, 12rem);
+		line-height: 0.82;
+		text-transform: uppercase;
+	}
+	h2 span {
+		display: block;
 	}
 	.side {
-		display: grid;
-		gap: 1.75rem;
 		max-width: 30rem;
-	}
-	.side p {
-		font-size: 1.125rem;
-		color: var(--fg-2);
+		font-size: var(--t-lead);
+		font-weight: 500;
 		text-wrap: pretty;
 	}
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 1rem 1.75rem;
+		gap: 0.5rem 1.5rem;
+		margin-top: 1.4rem;
 	}
 	.btn {
-		--b: var(--black);
-		--c: var(--lime);
+		--b: var(--ink);
+		--c: #fff;
 		--h: #fff;
 	}
 	.btn:hover {
-		--c: var(--black);
+		color: var(--ink);
 	}
 	.mail {
-		font-weight: 600;
+		display: flex;
+		align-items: center;
+		min-height: 2.75rem;
+		font-weight: 700;
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.25em;
 		overflow-wrap: anywhere;
 	}
-
 	@media (min-width: 960px) {
 		.wrap {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
-			gap: 4rem;
 		}
 	}
 </style>

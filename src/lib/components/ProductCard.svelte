@@ -87,7 +87,7 @@
 		position: relative;
 		aspect-ratio: 1;
 		overflow: hidden;
-		background: var(--bg-2);
+		background: var(--bg-1);
 	}
 	.photo img {
 		width: 100%;
@@ -108,20 +108,18 @@
 		inset: 0;
 		margin: auto;
 		width: 46%;
-		fill: rgb(255 255 255 / 0.05);
+		fill: var(--bg-3);
 	}
 	.tag {
 		position: absolute;
 		top: 0.75rem;
 		left: 0.75rem;
 		padding: 0.3rem 0.55rem;
-		background: var(--fg);
-		color: var(--black);
-		font-size: 0.6875rem;
+		background: var(--ink);
+		color: #fff;
+		font-size: 0.98rem;
 		font-weight: 800;
-		letter-spacing: 0.12em;
 		line-height: 1;
-		text-transform: uppercase;
 	}
 
 	.text {
@@ -132,20 +130,16 @@
 		padding-top: 1rem;
 	}
 	.meta {
-		font-size: 0.75rem;
+		font-size: 0.98rem;
 		font-weight: 600;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
-		color: var(--fg-3);
+		color: var(--fg-2);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 	h3 {
-		font-size: 1.0625rem;
-		font-weight: 700;
-		line-height: 1.3;
-		letter-spacing: -0.01em;
+		font-size: 1.45rem;
+		line-height: 1.05;
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
@@ -162,7 +156,7 @@
 		outline: none;
 	}
 	.card:has(h3 a:focus-visible) {
-		outline: 2px solid var(--lime);
+		outline: 3px solid var(--tint);
 		outline-offset: 4px;
 	}
 	.price {
@@ -176,7 +170,7 @@
 	.now {
 		font-size: 1.0625rem;
 		font-weight: 800;
-		font-stretch: 110%;
+		font-stretch: 85%;
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
@@ -186,7 +180,7 @@
 		color: var(--fg-2);
 	}
 	s {
-		font-size: 0.8125rem;
+		font-size: 0.95rem;
 		color: var(--fg-3);
 		white-space: nowrap;
 	}
@@ -201,8 +195,8 @@
 		align-items: center;
 		justify-content: center;
 		gap: 0.35rem;
-		min-width: 2.5rem;
-		height: 2.5rem;
+		min-width: 2.75rem;
+		height: 2.75rem;
 		padding-inline: 0.7rem;
 		background: var(--lime);
 		color: var(--black);
@@ -216,16 +210,17 @@
 		width: 0.9rem;
 	}
 	.add:hover:not(:disabled) {
-		background: #fff;
+		background: var(--ink);
+		color: #fff;
 	}
 	.add:active:not(:disabled) {
 		transform: scale(0.94);
 	}
 	.add:disabled {
 		cursor: default;
-		background: var(--fg);
+		background: var(--bg-3);
 	}
 	.n {
-		font-size: 0.8125rem;
+		font-size: 0.95rem;
 	}
 </style>

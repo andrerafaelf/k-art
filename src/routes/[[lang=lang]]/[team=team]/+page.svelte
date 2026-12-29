@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Meta from '#lib/components/Meta.svelte';
 	import Team from '#lib/components/Team.svelte';
-	import Kerb from '#lib/components/Kerb.svelte';
 	import Island from '#lib/components/Island.svelte';
 	import { useI18n } from '#lib/i18n.ts';
 
@@ -14,7 +13,6 @@
 <Meta title={t.metaTitle} description={t.metaDescription} />
 
 <main>
-	<Team page pilots={data.pilots} season={data.season} year={data.settings.seasonYear} />
-	<Kerb />
+	<Team pilots={data.pilots} season={data.season} year={data.settings.seasonYear} />
 	<Island />
 </main>

@@ -59,7 +59,7 @@
 
 	let plan: HTMLElement | undefined = $state();
 	let lap: SVGPathElement | undefined = $state();
-	const circles: SVGCircleElement[] = [];
+	const circles: SVGCircleElement[] = $state([]);
 
 	let armed = $state(false);
 	let go = $state(false);
@@ -139,7 +139,7 @@
 	});
 </script>
 
-<div class="track striped" use:inview>
+<div class="track" use:inview>
 	<div class="info">
 		<p class="eyebrow rv">{i18n.text('team.track.eyebrow')}</p>
 		<h3 class="rv" style:--d="80ms">Kartódromo do Faial</h3>
@@ -154,8 +154,8 @@
 
 	<figure class="plan" bind:this={plan} class:armed class:go class:racing>
 		<svg viewBox={VIEW.join(' ')} role="img" aria-label={t.alt}>
-			<path d={LAP} class="asphalt" bind:this={lap} />
 			<path d={LAP} class="edge" />
+			<path d={LAP} class="asphalt" bind:this={lap} />
 			<path d={LAP} class="line" pathLength="1" />
 
 			<g class="racer">
@@ -182,22 +182,14 @@
 		gap: 2rem;
 		margin-top: clamp(4rem, 8vw, 6.5rem);
 		padding: clamp(1.5rem, 3vw, 2.5rem);
-		background:
-			radial-gradient(70% 90% at 75% 50%, rgb(214 249 6 / 0.06), transparent 70%),
-			var(--bg-1);
-		box-shadow: inset 0 0 0 1px var(--hair-2);
+		background: linear-gradient(160deg, #2f5a2c, #1c3b20);
+		--fg-2: #e2ece2;
+		--fg-3: #c9d8c9;
 	}
 
 	h3 {
-		margin-top: 1.25rem;
+		margin-top: 0.35rem;
 		font-size: var(--t-section);
-		font-style: italic;
-		font-stretch: 125%;
-		font-weight: 900;
-		letter-spacing: -0.035em;
-		line-height: 0.95;
-		text-transform: uppercase;
-		text-wrap: balance;
 	}
 	.place {
 		margin-top: 0.85rem;
@@ -218,10 +210,6 @@
 		grid-column: 1 / -1;
 	}
 	dt {
-		font-size: 0.68rem;
-		font-weight: 700;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
 		color: var(--fg-3);
 	}
 	dd {
@@ -236,16 +224,15 @@
 	/* About 8 m of asphalt, the width of a kart track */
 	.asphalt {
 		fill: none;
-		stroke: #262a31;
+		stroke: #20272b;
 		stroke-width: 8;
 		stroke-linejoin: round;
 	}
 	.edge {
 		fill: none;
-		stroke: rgb(255 255 255 / 0.12);
+		stroke: #fff;
 		stroke-width: 9.5;
 		stroke-linejoin: round;
-		mix-blend-mode: screen;
 	}
 	.line {
 		fill: none;
@@ -255,7 +242,6 @@
 		/* A dash slightly longer than the lap, so no seam shows where it closes */
 		stroke-dasharray: 1.02 1.02;
 		stroke-dashoffset: 0;
-		filter: drop-shadow(0 0 3px rgb(214 249 6 / 0.7));
 	}
 	/* Hidden only once the script has taken over, so without it the plan simply shows.
 	   The transitions sit on .go so arming hides everything at once. */
@@ -288,7 +274,8 @@
 	}
 	.racer .head {
 		fill: #fff;
-		filter: drop-shadow(0 0 3px var(--lime)) drop-shadow(0 0 7px var(--lime));
+		stroke: #20272b;
+		stroke-width: 1;
 	}
 	.scale path,
 	.north path {
