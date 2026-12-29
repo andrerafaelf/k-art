@@ -93,7 +93,7 @@
 	{#if sent}
 		<section class="panel done-panel">
 			<div class="wrap">
-				<div class="sheet done">
+				<div class="form-sheet done">
 					<div class="flag" aria-hidden="true"></div>
 					<p class="kicker">{t.form.received}</p>
 					<h1 class="display" tabindex="-1" bind:this={thanks}>{t.form.thanks(sent.name.split(' ')[0], sent.number)}</h1>

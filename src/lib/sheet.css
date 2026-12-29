@@ -1,7 +1,7 @@
 /* The contact form and the shop's send form, both on lime: rows of a label and
    a pale field in a black frame. */
 
-form.sheet {
+form.form-sheet {
 	--err: #8a0a0a;
 	/* Paler lime for the fields, brighter while one is in use */
 	--well: color-mix(in srgb, #fff 42%, var(--lime));
@@ -10,16 +10,16 @@ form.sheet {
 }
 
 /* ---------- rows ---------- */
-.sheet .row {
+.form-sheet .row {
 	display: grid;
 	gap: 0.55rem 2rem;
 	padding: 0.7rem 0;
 }
-.sheet .row:first-child {
+.form-sheet .row:first-child {
 	padding-top: 1.6rem;
 }
 
-.sheet .label {
+.form-sheet .label {
 	display: flex;
 	align-items: baseline;
 	gap: 0.75rem;
@@ -27,17 +27,17 @@ form.sheet {
 	font-weight: 700;
 	line-height: 1.2;
 }
-.sheet .opt {
+.form-sheet .opt {
 	font-weight: 500;
 	text-transform: none;
 	color: var(--fg-2);
 }
 
 /* The frame lies over the field, so it can thicken without moving anything */
-.sheet .slot {
+.form-sheet .slot {
 	position: relative;
 }
-.sheet .slot::after {
+.form-sheet .slot::after {
 	content: '';
 	position: absolute;
 	inset: 0;
@@ -45,15 +45,15 @@ form.sheet {
 	pointer-events: none;
 	transition: box-shadow 0.2s var(--ease-out);
 }
-.sheet .bad .slot {
+.form-sheet .bad .slot {
 	--frame: 2px;
 	--edge: var(--err);
 }
-.sheet .slot:focus-within {
+.form-sheet .slot:focus-within {
 	--frame: 3px;
 }
 
-.sheet .in {
+.form-sheet .in {
 	display: block;
 	width: 100%;
 	margin: 0;
@@ -70,24 +70,24 @@ form.sheet {
 	caret-color: var(--black);
 	transition: background-color 0.3s var(--ease-out);
 }
-.sheet .in::placeholder {
+.form-sheet .in::placeholder {
 	color: #4d5a3a;
 	font-weight: 500;
 	opacity: 1;
 }
-.sheet .in:hover,
-.sheet .in:focus {
+.form-sheet .in:hover,
+.form-sheet .in:focus {
 	background: var(--well-hi);
 }
-.sheet .in:focus-visible {
+.form-sheet .in:focus-visible {
 	outline: none;
 }
-.sheet .in:-webkit-autofill {
+.form-sheet .in:-webkit-autofill {
 	-webkit-text-fill-color: var(--black);
 	box-shadow: 0 0 0 100px var(--well-hi) inset;
 }
 /* Grows with the text, so it needs no resize handle */
-.sheet textarea.in {
+.form-sheet textarea.in {
 	min-height: 9rem;
 	max-height: 24rem;
 	line-height: 1.45;
@@ -95,7 +95,7 @@ form.sheet {
 	field-sizing: content;
 }
 
-.sheet .error {
+.form-sheet .error {
 	margin-top: 0.5rem;
 	color: var(--err);
 	font-size: 0.9375rem;
@@ -103,17 +103,17 @@ form.sheet {
 }
 
 /* ---------- topic ---------- */
-.sheet .topics {
+.form-sheet .topics {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.5rem 0.6rem;
 	padding-top: 0.15rem;
 }
-.sheet .topic {
+.form-sheet .topic {
 	position: relative;
 	cursor: pointer;
 }
-.sheet .topic input {
+.form-sheet .topic input {
 	position: absolute;
 	inset: 0;
 	width: 100%;
@@ -123,7 +123,7 @@ form.sheet {
 	cursor: pointer;
 }
 /* Slanted like the stroke in the logo */
-.sheet .choice {
+.form-sheet .choice {
 	display: inline-flex;
 	align-items: center;
 	height: 2.75rem;
@@ -136,24 +136,24 @@ form.sheet {
 		background-color 0.3s var(--ease-out),
 		color 0.3s var(--ease-out);
 }
-.sheet .choice > span {
+.form-sheet .choice > span {
 	display: inline-block;
 	transform: skewX(12deg);
 }
-.sheet .topic:hover .choice {
+.form-sheet .topic:hover .choice {
 	background: rgb(10 10 11 / 0.08);
 }
-.sheet .topic input:checked + .choice {
+.form-sheet .topic input:checked + .choice {
 	background: var(--black);
 	color: var(--lime);
 }
-.sheet .topic input:focus-visible + .choice {
+.form-sheet .topic input:focus-visible + .choice {
 	outline: 2px solid var(--black);
 	outline-offset: 3px;
 }
 
 /* Off screen for people, a field like any other for bots */
-.sheet .hp {
+.form-sheet .hp {
 	position: absolute;
 	left: -10000px;
 	width: 1px;
@@ -162,12 +162,12 @@ form.sheet {
 }
 
 /* Turnstile stays empty unless Cloudflare asks for a click */
-.sheet .check {
+.form-sheet .check {
 	margin-top: 1rem;
 }
 
 /* ---------- send ---------- */
-.sheet .foot {
+.form-sheet .foot {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -175,7 +175,7 @@ form.sheet {
 	gap: 1rem 1.5rem;
 	margin-top: 1rem;
 }
-.sheet .problem {
+.form-sheet .problem {
 	flex: 1 1 18rem;
 	padding: 0.85rem 1rem;
 	background: var(--black);
@@ -183,34 +183,34 @@ form.sheet {
 	font-size: 0.9375rem;
 	line-height: 1.45;
 }
-.sheet .problem a {
+.form-sheet .problem a {
 	color: var(--lime);
 	font-weight: 700;
 	overflow-wrap: anywhere;
 }
-.sheet .send {
+.form-sheet .send {
 	--b: var(--black);
 	--c: var(--lime);
 	--h: #fff;
 	flex-shrink: 0;
 }
-.sheet .send:hover:not(:disabled) {
+.form-sheet .send:hover:not(:disabled) {
 	--c: var(--black);
 }
-.sheet .send:disabled {
+.form-sheet .send:disabled {
 	cursor: progress;
 }
-.sheet .send:disabled::before {
+.form-sheet .send:disabled::before {
 	transform: translateY(101%);
 }
 /* Start lights while it sends: five reds come on one by one, then go out */
-.sheet .lights {
+.form-sheet .lights {
 	position: relative;
 	width: 3rem;
 	height: 0.4rem;
 	background: radial-gradient(circle, rgb(255 255 255 / 0.2) 0.17rem, transparent 0.2rem) 0 0 / 0.6rem 100% repeat-x;
 }
-.sheet .lights::after {
+.form-sheet .lights::after {
 	content: '';
 	position: absolute;
 	inset: 0 auto 0 0;
@@ -242,20 +242,20 @@ form.sheet {
 }
 
 /* ---------- sent ---------- */
-.sheet.done {
+.form-sheet.done {
 	border-top: 2px solid var(--black);
 	padding-top: clamp(2rem, 4vw, 3rem);
 }
-.sheet.done > * {
+.form-sheet.done > * {
 	animation: sheet-in 0.9s var(--ease-out) both;
 }
-.sheet.done > :nth-child(2) {
+.form-sheet.done > :nth-child(2) {
 	animation-delay: 80ms;
 }
-.sheet.done > :nth-child(3) {
+.form-sheet.done > :nth-child(3) {
 	animation-delay: 140ms;
 }
-.sheet.done > :nth-child(n + 4) {
+.form-sheet.done > :nth-child(n + 4) {
 	animation-delay: 220ms;
 }
 @keyframes sheet-in {
@@ -265,44 +265,44 @@ form.sheet {
 	}
 }
 /* The chequered flag */
-.sheet .flag {
+.form-sheet .flag {
 	width: 12.5rem;
 	height: 1.25rem;
 	background: conic-gradient(var(--black) 0 25%, transparent 0 50%, var(--black) 0 75%, transparent 0) 0 0 / 1.25rem 1.25rem;
 }
-.sheet .kicker {
+.form-sheet .kicker {
 	margin-top: 1.5rem;
 	font-size: 0.98rem;
 	color: var(--fg-2);
 }
-.sheet.done h3 {
+.form-sheet.done h3 {
 	margin-top: 0.6rem;
 	font-size: var(--t-section);
 }
-.sheet.done h3:focus {
+.form-sheet.done h3:focus {
 	outline: none;
 }
-.sheet .reply {
+.form-sheet .reply {
 	margin-top: 1.1rem;
 	max-width: 32rem;
 	font-size: 1.125rem;
 	color: var(--fg-2);
 	overflow-wrap: anywhere;
 }
-.sheet .another {
+.form-sheet .another {
 	margin-top: 1.75rem;
 	font-weight: 700;
 }
 
 @media (min-width: 720px) {
-	.sheet .row {
+	.form-sheet .row {
 		grid-template-columns: 10.5rem minmax(0, 1fr);
 	}
 	/* Labels sit level with the first line of their field */
-	.sheet .label {
+	.form-sheet .label {
 		padding-top: 1.2rem;
 	}
-	.sheet [role='radiogroup'] .label {
+	.form-sheet [role='radiogroup'] .label {
 		padding-top: 0.95rem;
 	}
 }

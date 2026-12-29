@@ -197,7 +197,7 @@ body:has(> div > .site)::after {
 	border-left-color: var(--lime);
 	border-left-width: 6px;
 }
-.site form.sheet {
+.site form.form-sheet {
 	border-top-color: var(--ink);
 }
 

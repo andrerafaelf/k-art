@@ -91,7 +91,7 @@
 {/snippet}
 
 {#if sent}
-	<div class="sheet done">
+	<div class="form-sheet done">
 		<div class="flag" aria-hidden="true"></div>
 		<p class="kicker">{t.received}</p>
 		<h3 class="display" tabindex="-1" bind:this={thanks}>{t.thanks(sent.name.split(' ')[0])}</h3>
@@ -99,7 +99,7 @@
 		<button type="button" class="another ulink" onclick={writeAgain}>{t.another}</button>
 	</div>
 {:else}
-	<form class="sheet" bind:this={form} method="POST" action="?/contact#contact" novalidate use:enhance={submit}>
+	<form class="form-sheet" bind:this={form} method="POST" action="?/contact#contact" novalidate use:enhance={submit}>
 		<div class="row" class:bad={errors.name}>
 			<label class="label" for="c-name">{t.name}</label>
 			<div>

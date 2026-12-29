@@ -79,7 +79,7 @@
 	{/if}
 {/snippet}
 
-<form class="sheet" bind:this={form} method="POST" action="?/request" novalidate use:enhance={submit}>
+<form class="form-sheet" bind:this={form} method="POST" action="?/request" novalidate use:enhance={submit}>
 	<input type="hidden" name="items" value={items} />
 
 	<div class="row" class:bad={errors.name}>
@@ -194,7 +194,7 @@
 
 <style>
 	/* The message is optional here, so it starts smaller than on the contact form */
-	:global(.sheet) textarea.short {
+	:global(.form-sheet) textarea.short {
 		min-height: 6rem;
 	}
 </style>
