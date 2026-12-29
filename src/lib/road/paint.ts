@@ -33,6 +33,16 @@ function word(g: Ctx, text: string, x: number, y: number, w: number, h: number, 
 	g.restore();
 }
 
+/** How wide a word is at a height, in its own proportions on the road */
+function wide(g: Ctx, text: string, h: number) {
+	g.save();
+	g.font = FONT;
+	const m = g.measureText(text);
+	const cap = g.measureText('H').actualBoundingBoxAscent;
+	g.restore();
+	return (m.actualBoundingBoxRight + m.actualBoundingBoxLeft) * (h / cap) * 0.62;
+}
+
 function board(size: number, draw: (g: Ctx) => void) {
 	const c = document.createElement('canvas');
 	c.width = size;
@@ -88,9 +98,13 @@ export const paintGrid = (size: number, drivers: GridDriver[], flags: Map<string
 			const t = String(d.number);
 			const w = t.length > 2 ? 290 : t.length > 1 ? 242 : 134;
 			word(g, t, x + (404 - w) / 2, y + 80, w, 330, PLATE);
+			// A small line under the number, flag and surname centred together
+			const name = d.last.toLocaleUpperCase('pt');
+			const long = Math.min(wide(g, name, 78), 215);
+			const left = x + (404 - long - 58) / 2;
 			const flag = flags.get(d.country);
-			if (flag) g.drawImage(flag, x, y + 460, 92, 160);
-			word(g, d.last.toLocaleUpperCase('pt'), x + 112, y + 460, 292, 160, '#fff');
+			if (flag) g.drawImage(flag, left, y + 452, 46, 78);
+			word(g, name, left + 58, y + 452, long, 78, '#fff');
 		}
 	});
 

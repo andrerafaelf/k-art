@@ -9,8 +9,8 @@
 
 	// The home page opens on the starting straight, with the headline painted on
 	// the asphalt. Scrolling drives a lap, stopping at everything painted on
-	// it: the grid, the season and the logo. Then it is back to the start and up until
-	// the whole circuit is in view, where every page of the site has its place. Without the road it is an ordinary page.
+	// it: the grid, the season and the logo. Then the view rises until the whole circuit
+	// is in view, where every page of the site has its place. Without the road it is an ordinary page.
 
 	interface Props {
 		pilots: Pilot[];

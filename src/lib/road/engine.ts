@@ -26,8 +26,10 @@ const GRID = 47;
 /** The home page's lap stops at the headline, the grid, the season, the logo and the finished circuit */
 export const LEGS = 4;
 /** Seconds the car takes over each leg at least, however fast the page is scrolled */
-const PACE = [1.5, 1.9, 1.5, 4.2];
-const LOGO = 0.09;
+const PACE = [1.5, 1.8, 1.8, 3.2];
+/** The home page's own boards. After the logo the road points nearly up the map, so the last view hardly turns. */
+const SEASON = PLACES.team;
+const LOGO = 1 + PLACES.season;
 
 /** Boards: two for titles, so the old one is still there while driving away from it */
 const [GRID_LAYER, LOGO_LAYER, SEASON_LAYER] = [2, 3, 4];
@@ -53,7 +55,7 @@ export interface Scene {
 	place: Place;
 	lines: string[];
 	drivers: GridDriver[];
-	/** Painted at the start of the season's straight, seen on the home page's lap */
+	/** Painted on the home page's lap */
 	season: string[];
 }
 
@@ -187,29 +189,29 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 		const tall = innerHeight / innerWidth;
 		const ph = phone();
 		// Where the car stands at each stop, how high, and how far down it looks.
-		// The last leg ends back on the starting straight, between headline and grid.
+		// On the last leg it rolls on a little past the logo while the view rises.
 		const stops = [
 			{ s: spot('home') - mix(3.9, 10.5, ph), z: mix(5.3, 7.6, ph), pitch: mix(-0.6, -0.5, ph) },
 			{ s: spot('home') + GRID - mix(5.6, 9, ph), z: mix(8.2, 9, ph), pitch: mix(-0.66, -0.55, ph) },
-			{ s: LEN + spot('season') - mix(4.3, 9, ph), z: mix(5.3, 7.4, ph), pitch: mix(-0.6, -0.55, ph) },
-			{ s: LEN * (1 + LOGO) - mix(4.1, 8.4, ph), z: mix(5.2, 6.6, ph), pitch: mix(-0.625, -0.6, ph) },
-			{ s: LEN + spot('home') + 30, z: 0.62, pitch: -0.075 }
+			{ s: LEN * SEASON - mix(4.3, 9, ph), z: mix(5.3, 7.4, ph), pitch: mix(-0.6, -0.55, ph) },
+			{ s: LEN * LOGO - mix(4.1, 8.4, ph), z: mix(5.2, 6.6, ph), pitch: mix(-0.625, -0.6, ph) },
+			{ s: LEN * LOGO + 16, z: mix(5.2, 6.6, ph), pitch: mix(-0.625, -0.6, ph) }
 		];
 		const leg = Math.min(Math.floor(k * LEGS), LEGS - 1);
 		const last = leg === LEGS - 1;
 		// A little scroll either side of a stop leaves the car standing
 		const t = clamp((k * LEGS - leg - 0.04) / 0.92);
 		const [a, b] = [stops[leg], stops[leg + 1]];
-		const s = mix(a.s, b.s, last ? ease(t / 0.7) : ease(t));
+		const s = mix(a.s, b.s, ease(t));
 		// Down to a driver's height as it pulls away, and up again to read the next one
-		const low = clamp(Math.max(smooth(0.04, last ? 0.16 : 0.34, t) * (last ? 1 : 1 - smooth(0.62, 0.95, t)), smooth(4, 26, back)));
+		const low = clamp(Math.max(last ? 0 : smooth(0.04, 0.34, t) * (1 - smooth(0.62, 0.95, t)), smooth(4, 26, back)));
 		const p = stand(s - back, low, mix(a.z, b.z, smooth(0.3, 0.7, t)), mix(a.pitch, b.pitch, smooth(0.3, 0.7, t)), leg ? lerp(lap, lap.line, s) * low : 0);
 		p.raise = 0.46 * ph * (1 - smooth(600, 780, innerHeight)) * (leg ? 0 : 1 - smooth(0, 0.4, t));
 
-		// The finish: straight up off the road until the whole circuit is in view.
-		// It keeps looking at the asphalt ahead, and only leaves it for the middle
-		// of the circuit as fast as the height makes that distance look small.
-		const rise = last ? smooth(0.62, 0.99, t) : 0;
+		// The finish: up off the road in one movement until the whole circuit is in
+		// view. It keeps looking at the asphalt ahead, and only leaves it for the
+		// middle of the circuit as fast as the height makes that distance look small.
+		const rise = last ? smooth(0, 1, t) : 0;
 		if (rise === 0) return p;
 		const reach = p.z / Math.tan(-p.pitch);
 		const [ax, ay] = [p.x + Math.cos(p.yaw) * reach, p.y + Math.sin(p.yaw) * reach];
@@ -222,8 +224,8 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 		const z = Math.exp(mix(Math.log(p.z), Math.log(top), rise));
 		const e = ((z - p.z) / (top - p.z)) ** 1.7;
 		p.z = z;
-		p.pitch = mix(p.pitch, -Math.PI / 2, smooth(0, 0.6, rise));
-		p.yaw += turn(p.yaw, upright ? 0 : -Math.PI / 2) * smooth(0.25, 1, rise);
+		p.pitch = mix(p.pitch, -Math.PI / 2, smooth(0, 0.75, rise));
+		p.yaw += turn(p.yaw, upright ? 0 : -Math.PI / 2) * smooth(0.05, 0.95, rise);
 		const away = z / Math.tan(-p.pitch);
 		p.x = mix(ax, upright ? -22 : -74, e) - Math.cos(p.yaw) * away;
 		p.y = mix(ay, -6, e) - Math.sin(p.yaw) * away;
@@ -282,6 +284,7 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 			const t = (now - from.at) / 1000 / LEAVE;
 			if (t < 1) return from.place === 'home' ? homeView(0.0, -16 * t * t) : pageView(from.place, t * 0.5, -14 * t * t);
 			from = undefined;
+			place();
 			arrived = now;
 			lastS = NaN;
 		}
@@ -381,6 +384,16 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 	const sizes = new ResizeObserver(fit);
 	sizes.observe(canvas);
 
+	/** Puts the boards of the page being shown on the road */
+	function place() {
+		if (!scene) return;
+		// Only one title at a time where a board and a page share the road
+		const home = scene.place === 'home';
+		boards[GRID_LAYER] = home ? spot('home') + GRID : NOWHERE;
+		boards[LOGO_LAYER] = home ? LEN * (LOGO % 1) : NOWHERE;
+		boards[SEASON_LAYER] = home && scene.season.length ? LEN * SEASON : NOWHERE;
+	}
+
 	let painted = '';
 
 	/** The grid is painted at once, and again with the flags when they have loaded */
@@ -414,12 +427,6 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 				if (next.season.length) put(SEASON_LAYER, paintTitle(size, next.season));
 			}
 			gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-			// Only one title at a time where a board and a page share the road
-			const home = next.place === 'home';
-			boards[GRID_LAYER] = home ? spot('home') + GRID : NOWHERE;
-			boards[LOGO_LAYER] = home ? LEN * LOGO : NOWHERE;
-			boards[SEASON_LAYER] = home && next.season.length ? spot('season') : NOWHERE;
-
 			if (moved) {
 				const now = performance.now();
 				from = scene && visible && !calm.matches ? { place: scene.place, at: now } : undefined;
@@ -429,9 +436,11 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 				lastS = NaN;
 			}
 			scene = next;
+			// Leaving a page, its boards stay until it is out of sight
+			if (!from) place();
 			ready = true;
 			fit();
-			if (home) void addFlags(next.drivers).catch(() => {});
+			if (next.place === 'home') void addFlags(next.drivers).catch(() => {});
 		},
 		/** How far the page has scrolled, and whether any of the road is on screen */
 		scroll(progress: number, onscreen: boolean) {
