@@ -15,7 +15,7 @@ export const init: ServerInit = async () => {
 const isAdmin = (pathname: string) => pathname === '/admin' || pathname.startsWith('/admin/');
 
 export const handle: Handle = async ({ event, resolve }) => {
-	const blocked = gate(event);
+	const blocked = await gate(event);
 	if (blocked) return blocked;
 
 	const { pathname } = event.url;
