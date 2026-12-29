@@ -26,7 +26,7 @@
 		<span class="plate num" style:--n={String(p.number).length} aria-hidden="true">{p.number}</span>
 	</span>
 	<span class="who">
-		<span class="name">{p.first} <b>{p.last}</b></span>
+		<span class="name">{p.first} <b style:--l={p.last.length}>{p.last}</b></span>
 		<span class="cat">{p.category}</span>
 		<span class="from"><Flag code={p.country} />{country}</span>
 	</span>
@@ -113,7 +113,7 @@
 	.who {
 		display: grid;
 		gap: 0.15rem;
-		padding: 1rem 3.4rem 0 9cqi;
+		padding: 1rem 9cqi 0;
 	}
 	.name {
 		font-size: clamp(1.35rem, 9cqi, 2rem);
@@ -121,22 +121,25 @@
 		font-weight: 600;
 		letter-spacing: -0.01em;
 		line-height: 1;
-		overflow-wrap: anywhere;
+		overflow-wrap: break-word;
 	}
 	.name b {
 		display: block;
-		font-size: 1.4em;
+		/* Long surnames shrink to stay on one line */
+		font-size: min(1.4em, calc(158cqi / var(--l)));
 		font-weight: 850;
 		line-height: 0.95;
 	}
 	.cat {
 		margin-top: 0.4rem;
+		padding-right: 2.9rem;
 		font-weight: 650;
 	}
 	.from {
 		display: flex;
 		align-items: center;
 		gap: 0.55rem;
+		padding-right: 2.9rem;
 		color: var(--fg-2);
 	}
 	.go {

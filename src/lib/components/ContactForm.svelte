@@ -101,7 +101,7 @@
 {:else}
 	<form class="sheet" bind:this={form} method="POST" action="?/contact#contact" novalidate use:enhance={submit}>
 		<div class="row" class:bad={errors.name}>
-			<label class="label" for="c-name"><span class="n">01</span>{t.name}</label>
+			<label class="label" for="c-name">{t.name}</label>
 			<div>
 				<div class="slot">
 					<input
@@ -121,7 +121,7 @@
 		</div>
 
 		<div class="row" class:bad={errors.email}>
-			<label class="label" for="c-email"><span class="n">02</span>{t.email}</label>
+			<label class="label" for="c-email">{t.email}</label>
 			<div>
 				<div class="slot">
 					<input
@@ -143,7 +143,7 @@
 		</div>
 
 		<div class="row" role="radiogroup" aria-labelledby="c-topic">
-			<span class="label" id="c-topic"><span class="n">03</span>{t.topic}<span class="opt">{t.optional}</span></span>
+			<span class="label" id="c-topic">{t.topic}<span class="opt">{t.optional}</span></span>
 			<div class="topics">
 				{#each TOPICS as topic (topic)}
 					<label class="topic">
@@ -155,7 +155,7 @@
 		</div>
 
 		<div class="row" class:bad={errors.message}>
-			<label class="label" for="c-message"><span class="n">04</span>{t.message}</label>
+			<label class="label" for="c-message">{t.message}</label>
 			<div>
 				<div class="slot">
 					<textarea

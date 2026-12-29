@@ -50,6 +50,7 @@
 
 <section id="team" class="paper team">
 	<div class="wrap">
+		{#if pilots.length || season.length}
 		<dl class="stats" use:inview>
 			{#each stats as s, i}
 				<div class="rv" style:--d="{i * 80}ms">
@@ -59,8 +60,9 @@
 				</div>
 			{/each}
 		</dl>
+		{/if}
 
-		<div class="pillars">
+		<div class="pillars" class:first={!pilots.length && !season.length}>
 			{#each pillars as p}
 				<article use:inview>
 					<h2 class="rv">{p.title}</h2>
@@ -105,6 +107,9 @@
 	/* How the team works, one after the other, each as wide as the page */
 	.pillars {
 		margin-top: clamp(3rem, 6vw, 5rem);
+	}
+	.first {
+		margin-top: 0;
 	}
 	article {
 		display: grid;

@@ -23,7 +23,7 @@
 </script>
 
 <Opening place="partners" eyebrow={i18n.text('partners.eyebrow')} lines={i18n.lines('partners.title')}>
-	<p>{i18n.text('partners.intro')} {t.positions(karts)}</p>
+	<p>{i18n.text('partners.intro')} {karts ? t.positions(karts) : ''}</p>
 	<p class="ask"><a class="btn" href="mailto:{settings.email}?subject={encodeURIComponent(t.subject)}">{t.deck}</a></p>
 </Opening>
 

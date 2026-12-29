@@ -22,7 +22,7 @@
 				<h2>{i18n.lines('partners.title').join(' ')}</h2>
 			</div>
 			<div class="side rv" style:--d="90ms">
-				<p>{i18n.text('partners.intro')} {t.positions(karts)}</p>
+				<p>{i18n.text('partners.intro')} {karts ? t.positions(karts) : ''}</p>
 				<a class="pagelink" href={pagePath('partners', i18n.lang)}>{t.more} <Arrow /></a>
 			</div>
 		</div>

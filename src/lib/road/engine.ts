@@ -41,6 +41,8 @@ interface Pose {
 	high: number;
 	/** Moves the view sideways, in half windows, to leave room for the text on the left */
 	shift: number;
+	/** Moves the view up, in half windows, for the text at the bottom of short phones */
+	raise?: number;
 }
 
 export interface Scene {
@@ -215,6 +217,7 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 		p.yaw += turn(p.yaw, upright ? 0 : -Math.PI / 2) * e;
 		p.high = smooth(0.35, 1, rise);
 		p.shift *= 1 - e;
+		p.raise = 0.4 * ph * (1 - smooth(600, 780, innerHeight)) * (1 - smooth(0.02, 0.1, k));
 		return p;
 	}
 
@@ -313,9 +316,12 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 		gl!.uniform3f(at.eye, c.x, c.y, c.z);
 		const right = [r0[0] * cr + u0[0] * sr, r0[1] * cr + u0[1] * sr, u0[2] * sr];
 		const aside = (c.shift * c.fov * canvas.width) / canvas.height;
-		gl!.uniform3f(at.fwd, cy * cp - right[0] * aside, sy * cp - right[1] * aside, sp - right[2] * aside);
+		const up = [u0[0] * cr - r0[0] * sr, u0[1] * cr - r0[1] * sr, u0[2] * cr];
+		const down = (c.raise ?? 0) * c.fov;
+		const [fx, fy, fz] = [cy * cp, sy * cp, sp].map((f, i) => f - right[i] * aside - up[i] * down);
+		gl!.uniform3f(at.fwd, fx, fy, fz);
 		gl!.uniform3f(at.rgt, right[0], right[1], right[2]);
-		gl!.uniform3f(at.up, u0[0] * cr - r0[0] * sr, u0[1] * cr - r0[1] * sr, u0[2] * cr);
+		gl!.uniform3f(at.up, up[0], up[1], up[2]);
 		gl!.uniform2f(at.lens, (c.fov * canvas.width) / canvas.height, c.fov);
 		gl!.uniform2f(at.res, canvas.width, canvas.height);
 		gl!.uniform1f(at.speed, speed);

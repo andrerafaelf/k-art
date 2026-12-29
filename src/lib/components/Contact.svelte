@@ -75,7 +75,7 @@
 	}
 	.panel ::selection {
 		background: var(--black);
-		color: var(--pop);
+		color: var(--lime);
 	}
 
 	.grid {

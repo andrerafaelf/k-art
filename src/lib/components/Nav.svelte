@@ -117,6 +117,9 @@
 	}
 	/* The full lockup, as in the footer; wide enough for RACING TEAM to read */
 	.brand {
+		display: flex;
+		align-items: center;
+		min-height: 2.75rem;
 		width: 9.5rem;
 		flex-shrink: 0;
 		transition: width 0.5s var(--ease-out);
@@ -235,6 +238,11 @@
 	}
 	.sheet nav a.current {
 		color: var(--lime);
+	}
+	.sheet-foot a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
 	}
 	.sheet-foot {
 		display: flex;

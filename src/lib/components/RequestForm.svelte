@@ -83,7 +83,7 @@
 	<input type="hidden" name="items" value={items} />
 
 	<div class="row" class:bad={errors.name}>
-		<label class="label" for="r-name"><span class="n">01</span>{t.name}</label>
+		<label class="label" for="r-name">{t.name}</label>
 		<div>
 			<div class="slot">
 				<input
@@ -103,7 +103,7 @@
 	</div>
 
 	<div class="row" class:bad={errors.email}>
-		<label class="label" for="r-email"><span class="n">02</span>{t.email}</label>
+		<label class="label" for="r-email">{t.email}</label>
 		<div>
 			<div class="slot">
 				<input
@@ -125,7 +125,7 @@
 	</div>
 
 	<div class="row" class:bad={errors.phone}>
-		<label class="label" for="r-phone"><span class="n">03</span>{t.phone}<span class="opt">{t.optional}</span></label>
+		<label class="label" for="r-phone">{t.phone}<span class="opt">{t.optional}</span></label>
 		<div>
 			<div class="slot">
 				<input
@@ -145,7 +145,7 @@
 	</div>
 
 	<div class="row" class:bad={errors.message}>
-		<label class="label" for="r-message"><span class="n">04</span>{t.message}<span class="opt">{t.optional}</span></label>
+		<label class="label" for="r-message">{t.message}<span class="opt">{t.optional}</span></label>
 		<div>
 			<div class="slot">
 				<textarea

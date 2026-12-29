@@ -200,9 +200,6 @@ body:has(> div > .site)::after {
 .site form.sheet {
 	border-top-color: var(--ink);
 }
-.site .sheet .in::placeholder {
-	color: #4d5a3a;
-}
 
 /* The admin's own bar keeps its dark look over the light pages */
 .site .adminbar {
