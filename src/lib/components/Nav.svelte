@@ -252,7 +252,7 @@
 		color: var(--fg-2);
 	}
 
-	@media (min-width: 1000px) {
+	@media (min-width: 1140px) {
 		.brand {
 			width: 11.5rem;
 		}
@@ -314,7 +314,7 @@
 		}
 	}
 	/* Just wide enough for the full menu, the shop included: a little tighter */
-	@media (min-width: 1000px) and (max-width: 1139px) {
+	@media (min-width: 1140px) and (max-width: 1279px) {
 		.bar {
 			gap: 1.5rem;
 		}

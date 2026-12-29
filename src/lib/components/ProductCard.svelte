@@ -61,7 +61,7 @@
 
 	<div class="text">
 		<p class="meta">{[categoryName(p.category, i18n.lang), p.brand].filter(Boolean).join(' · ')}</p>
-		<h3><a href={shopPath(i18n.lang, p.slug)}>{name}</a></h3>
+		<h2><a href={shopPath(i18n.lang, p.slug)}>{name}</a></h2>
 		<p class="price">
 			{#if range.min === undefined}
 				<span class="request">{t.onRequest}</span>
@@ -137,7 +137,7 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
-	h3 {
+	h2 {
 		font-size: 1.45rem;
 		line-height: 1.05;
 		display: -webkit-box;
@@ -147,15 +147,15 @@
 		overflow: hidden;
 	}
 	/* The whole card opens the product */
-	h3 a::after {
+	h2 a::after {
 		content: '';
 		position: absolute;
 		inset: 0;
 	}
-	h3 a:focus-visible {
+	h2 a:focus-visible {
 		outline: none;
 	}
-	.card:has(h3 a:focus-visible) {
+	.card:has(h2 a:focus-visible) {
 		outline: 3px solid var(--tint);
 		outline-offset: 4px;
 	}

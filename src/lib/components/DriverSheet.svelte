@@ -43,10 +43,10 @@
 				</button>
 				<div class="plate-who">
 					<span class="cat"><Flag code={pilot.country} />{pilot.photo ? `${pilot.number}, ` : ''}{pilot.category}</span>
-					<h3 id="pilot-name">
+					<h2 id="pilot-name">
 						<span class="first">{pilot.first}</span>
 						<span class="last">{pilot.last}</span>
-					</h3>
+					</h2>
 				</div>
 			</header>
 
@@ -215,16 +215,16 @@
 		font-size: 1rem;
 		box-shadow: 0 0 0 1px rgb(0 0 0 / 0.18);
 	}
-	h3 {
+	h2 {
 		display: flex;
 		flex-direction: column;
 		margin-top: 0.4rem;
 	}
-	h3 .first {
+	h2 .first {
 		font-size: 1.7rem;
 		font-weight: 600;
 	}
-	h3 .last {
+	h2 .last {
 		font-size: clamp(3.2rem, 11vw, 4.6rem);
 		overflow-wrap: anywhere;
 	}

@@ -6,7 +6,7 @@
 	// The road behind the site. It lives in the layout, so moving between pages
 	// is one drive around the lap instead of a new start each time.
 
-	let { numbers, season }: { numbers: number[]; season: string[] } = $props();
+	let { numbers, season, over }: { numbers: number[]; season: string[]; /** Whether this page opens on the road */ over: boolean } = $props();
 
 	const road = useRoad();
 	let canvas: HTMLCanvasElement;
@@ -15,6 +15,7 @@
 
 	const failed = () => {
 		road.on = false;
+		shown = false;
 		engine = undefined;
 		document.documentElement.classList.remove('road');
 		document.documentElement.classList.add('no-road');
@@ -67,7 +68,7 @@
 	});
 </script>
 
-<div class="road" class:shown class:away={!road.opening} aria-hidden="true">
+<div class="road" class:shown class:away={!over} aria-hidden="true">
 	<canvas bind:this={canvas}></canvas>
 </div>
 

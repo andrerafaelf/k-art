@@ -131,7 +131,7 @@
 		aspect-ratio: 1;
 		border-radius: 50%;
 		background: var(--black);
-		color: var(--pop);
+		color: var(--lime);
 		transition: scale 0.5s var(--ease-out);
 	}
 	.ico :global(svg) {

@@ -41,6 +41,7 @@
 
 <div class="site">
 <Road
+	{over}
 	numbers={data.pilots.map((p) => p.number)}
 	season={data.season.length ? [i18n.t.nav.season, String(data.settings.seasonYear)] : []}
 />

@@ -217,7 +217,7 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 		p.yaw += turn(p.yaw, upright ? 0 : -Math.PI / 2) * e;
 		p.high = smooth(0.35, 1, rise);
 		p.shift *= 1 - e;
-		p.raise = 0.4 * ph * (1 - smooth(600, 780, innerHeight)) * (1 - smooth(0.02, 0.1, k));
+		p.raise = 0.46 * ph * (1 - smooth(600, 780, innerHeight)) * (1 - smooth(0.02, 0.1, k));
 		return p;
 	}
 
