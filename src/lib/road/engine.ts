@@ -245,17 +245,19 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 	let ready = false;
 	let turnNo = 0;
 
-	const fit = () => {
-		canvas.width = Math.round(canvas.clientWidth * scale);
-		canvas.height = Math.round(canvas.clientHeight * scale);
-		gl.viewport(0, 0, canvas.width, canvas.height);
-		wake();
+	/** Set when the canvas needs a new size, which clears it, so only right before drawing */
+	let stale = true;
+
+	const again = () => {
+		if (!raf && visible && ready && !dead && !document.hidden) raf = requestAnimationFrame(frame);
 	};
 	const wake = () => {
-		if (!raf && visible && ready && !dead && !document.hidden) {
-			last = 0;
-			raf = requestAnimationFrame(frame);
-		}
+		if (!raf) last = 0;
+		again();
+	};
+	const fit = () => {
+		stale = true;
+		wake();
 	};
 
 	function pose(now: number): Pose {
@@ -277,7 +279,16 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 		raf = 0;
 		if (!scene || !visible || dead) return;
 		const still = calm.matches;
-		const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+		// 60 a second while driving is plenty on faster screens, and 30 while only the mist moves
+		const driving = Math.abs(shown - k) > 0.0002 || !!from || now - arrived < ARRIVE.time * 1000;
+		if (last && now - last < (driving ? 12 : 29)) return again();
+		if (stale) {
+			stale = false;
+			canvas.width = Math.round(canvas.clientWidth * scale);
+			canvas.height = Math.round(canvas.clientHeight * scale);
+			gl!.viewport(0, 0, canvas.width, canvas.height);
+		}
+		const dt = last ? clamp((now - last) / 1000, 0.001, 0.05) : 0.016;
 		shown = still ? k : mix(shown, k, 1 - Math.exp(-dt * 5.5));
 		look = look.map((a, i) => mix(a, still ? 0 : want[i], 1 - Math.exp(-dt * 3)));
 
@@ -317,19 +328,19 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 		onframe(shown);
 
 		// Step the sharpness down on machines that can't keep up
-		if (dt > 0.026) {
-			if (++slow > 30 && scale > 0.7) {
+		if (driving && dt > 0.026) {
+			if (++slow > 20 && scale > 0.5) {
 				scale *= 0.8;
 				slow = 0;
-				fit();
+				stale = true;
 			}
-		} else slow = Math.max(0, slow - 0.5);
+		} else if (driving) slow = Math.max(0, slow - 0.5);
 
 		if (still) {
-			if (shown !== k) wake();
+			if (shown !== k) again();
 			return;
 		}
-		raf = requestAnimationFrame(frame);
+		again();
 	}
 
 	const onpointer = (e: PointerEvent) => {
