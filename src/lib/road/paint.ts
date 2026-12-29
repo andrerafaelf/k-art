@@ -44,7 +44,7 @@ function board(size: number, draw: (g: Ctx) => void) {
 /** A title, last line nearest and in lime */
 export const paintTitle = (size: number, lines: string[]) =>
 	board(size, (g) => {
-		const text = lines.map((l) => l.trim().replace(/[.,]$/, '').toLocaleUpperCase('pt')).filter(Boolean);
+		const text = lines.map((l) => l.replace(/[\s.,…]+$/, '').trim().toLocaleUpperCase('pt')).filter(Boolean);
 		const n = Math.max(text.length, 1);
 		const gap = 190;
 		const h = Math.min(860, (H - 150 - gap * (n - 1)) / n);
