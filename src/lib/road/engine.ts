@@ -26,10 +26,10 @@ const GRID = 47;
 /** The home page's lap stops at the headline, the grid, the season, the logo and the finished circuit */
 export const LEGS = 4;
 /** Seconds the car takes over each leg at least, however fast the page is scrolled */
-const PACE = [1.5, 1.8, 1.8, 3.2];
-/** The home page's own boards. After the logo the road points nearly up the map, so the last view hardly turns. */
-const SEASON = PLACES.team;
-const LOGO = 1 + PLACES.season;
+const PACE = [1.1, 0.9, 1.5, 2.4];
+/** The home page's own boards, close together so the lap is short: the season follows the grid, the logo the first corners */
+const SEASON = 0.712;
+const LOGO = PLACES.team;
 
 /** Boards: two for titles, so the old one is still there while driving away from it */
 const [GRID_LAYER, LOGO_LAYER, SEASON_LAYER] = [2, 3, 4];
@@ -203,8 +203,10 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 		const t = clamp((k * LEGS - leg - 0.04) / 0.92);
 		const [a, b] = [stops[leg], stops[leg + 1]];
 		const s = mix(a.s, b.s, ease(t));
-		// Down to a driver's height as it pulls away, and up again to read the next one
-		const low = clamp(Math.max(last ? 0 : smooth(0.04, 0.34, t) * (1 - smooth(0.62, 0.95, t)), smooth(4, 26, back)));
+		// Down towards a driver's height as it pulls away, and up again to read the
+		// next one; less on a short hop, where it would only bob
+		const dip = last ? 0 : smooth(20, 90, b.s - a.s);
+		const low = clamp(Math.max(dip * smooth(0.04, 0.34, t) * (1 - smooth(0.62, 0.95, t)), smooth(4, 26, back)));
 		const p = stand(s - back, low, mix(a.z, b.z, smooth(0.3, 0.7, t)), mix(a.pitch, b.pitch, smooth(0.3, 0.7, t)), leg ? lerp(lap, lap.line, s) * low : 0);
 		p.raise = 0.46 * ph * (1 - smooth(600, 780, innerHeight)) * (leg ? 0 : 1 - smooth(0, 0.4, t));
 
@@ -391,7 +393,7 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 		boards[1 - layer] = NOWHERE;
 		const home = scene.place === 'home';
 		boards[GRID_LAYER] = home ? spot('home') + GRID : NOWHERE;
-		boards[LOGO_LAYER] = home ? LEN * (LOGO % 1) : NOWHERE;
+		boards[LOGO_LAYER] = home ? LEN * LOGO : NOWHERE;
 		boards[SEASON_LAYER] = home && scene.season.length ? LEN * SEASON : NOWHERE;
 	}
 
