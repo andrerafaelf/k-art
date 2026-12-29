@@ -8,8 +8,8 @@
 
 	// The home page opens on the starting straight, with the headline painted on
 	// the asphalt. Scrolling drives a lap: over the words, past the grid, the
-	// season and the logo, then up until the whole circuit is in view, where every
-	// page of the site has its place. Without the road it is an ordinary page.
+	// season and the logo and back to the start, then up until the whole circuit is
+	// in view, where every page of the site has its place. Without the road it is an ordinary page.
 
 	interface Props {
 		pilots: Pilot[];
@@ -52,7 +52,7 @@
 		const o = step(from, from + 0.03, road.at) * (1 - step(to - 0.03, to, road.at));
 		return road.on ? `opacity:${o.toFixed(3)};visibility:${o > 0.02 ? 'visible' : 'hidden'}` : '';
 	};
-	const dim = $derived(Math.max(1 - step(0.06, 0.09, road.at), step(0.2, 0.23, road.at) * (1 - step(0.37, 0.4, road.at)), step(0.5, 0.53, road.at) * (1 - step(0.63, 0.66, road.at)), step(0.9, 0.93, road.at)));
+	const dim = $derived(Math.max(1 - step(0.05, 0.08, road.at), step(0.17, 0.2, road.at) * (1 - step(0.32, 0.35, road.at)), step(0.43, 0.46, road.at) * (1 - step(0.54, 0.57, road.at)), step(0.92, 0.95, road.at)));
 
 	let width = $state(0);
 	let height = $state(0);
@@ -67,7 +67,7 @@
 		<div class="wrap in">
 			<h1 class="painted">{#each lines as line}<span>{line}</span>{' '}{/each}</h1>
 
-			<div class="say" style={during(-1, 0.09)}>
+			<div class="say" style={during(-1, 0.08)}>
 				<p class="eyebrow">{i18n.text('home.eyebrow')}</p>
 				<p class="lead">{i18n.text('home.lead')}</p>
 				<div class="actions">
@@ -81,7 +81,7 @@
 			</div>
 
 			{#if pilots.length}
-				<div class="say" style={during(0.2, 0.4)}>
+				<div class="say" style={during(0.17, 0.35)}>
 					<h2>{lines.length ? i18n.lines('drivers.title').join(' ') : ''}</h2>
 					<ul class="names">
 						{#each pilots.slice(0, 6) as p (p.id)}
@@ -92,14 +92,14 @@
 			{/if}
 
 			{#if next}
-				<div class="say" style={during(0.5, 0.66)}>
+				<div class="say" style={during(0.43, 0.57)}>
 					<p class="eyebrow">{t.season.next(next.round, rounds.length)}</p>
 					<h2>{next.location}</h2>
 					<p class="lead">{shortRange(next, i18n.lang)}</p>
 				</div>
 			{/if}
 
-			<div class="say last" style={during(0.9, 3)}>
+			<div class="say last" style={during(0.92, 3)}>
 				<p class="eyebrow">{i18n.text('team.track.eyebrow')}</p>
 				<h2>{t.madeira.workshop}</h2>
 				<p class="lead">{t.hero.length} {i18n.text('team.track.place')}</p>
@@ -108,7 +108,7 @@
 
 		{#if road.on && marks.length}
 			<!-- The pages, where they are on the circuit. The header has the same links -->
-			<div class="marks" style={during(0.95, 3)} aria-hidden="true">
+			<div class="marks" style={during(0.96, 3)} aria-hidden="true">
 				{#each marks as m (m.id)}
 					<a href={m.href} tabindex="-1" class={m.id} style:left="{m.x * 100}%" style:top="{m.y * 100}%">
 						<i></i><span>{m.label}</span>
@@ -211,7 +211,7 @@
 
 	/* ---------- with the road ---------- */
 	:global(html.road) .lap {
-		height: 480vh;
+		height: 540vh;
 	}
 	:global(html.road) .stage {
 		position: sticky;

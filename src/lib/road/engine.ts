@@ -57,6 +57,14 @@ export interface Scene {
 const ARRIVE = { time: 1.5, far: 48 };
 const LEAVE = 0.26;
 
+/** From 0 to 1 at an even pace, pulling away and braking gently */
+const ease = (x: number) => {
+	const t = clamp(x);
+	const [a, b] = [0.12, 0.22];
+	const v = 1 / (1 - a / 2 - b / 2);
+	return t < a ? (v * t * t) / (2 * a) : t > 1 - b ? 1 - (v * (1 - t) ** 2) / (2 * b) : v * (t - a / 2);
+};
+
 export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => void, onfail: () => void) {
 	const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
 	if (!gl) return undefined;
@@ -160,7 +168,8 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 			x: lerp(lap, lap.px, s) - Math.sin(h) * lateral,
 			y: lerp(lap, lap.py, s) + Math.cos(h) * lateral,
 			z: mix(z, 0.62, low),
-			yaw: h + turn(h, heading(lap, s + 5)) * 0.8,
+			// A driver looks further into the corner
+			yaw: h + turn(h, heading(lap, s + mix(5, 10, low))) * 0.8,
 			pitch: mix(pitch, -0.075, low),
 			roll: clamp(lerp(lap, lap.curve, s) * -1.6, -0.13, 0.13) * low,
 			fov: mix(0.52, 0.8, phone()),
@@ -176,23 +185,24 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 		const s0 = spot('home') - mix(3.9, 10.5, ph);
 		const s1 = spot('home') + GRID - mix(7, 9, ph);
 		const board = LEN * (1 + PLACES.season) - 3;
-		const end = LEN * 1.312;
+		// Back on the starting straight, between the headline and the grid
+		const end = LEN * (1 + PLACES.home) + 30;
 		// Hold on the words, run over them, slow at the grid, then the lap
 		const s =
-			k < 0.2
-				? mix(s0, s1, smooth(0.03, 0.2, k))
-				: k < 0.36
-					? s1 + ((k - 0.2) / 0.16) * 14
-					: k < 0.6
-						? mix(s1 + 14, board, smooth(0.34, 0.58, k) * 0.97 + 0.03 * clamp((k - 0.36) / 0.24))
-						: board + (end - board) * clamp((k - 0.6) / 0.3) ** 1.25;
+			k < 0.17
+				? mix(s0, s1, smooth(0.026, 0.17, k))
+				: k < 0.31
+					? s1 + ((k - 0.17) / 0.14) * 14
+					: k < 0.52
+						? mix(s1 + 14, board, smooth(0.294, 0.5, k) * 0.97 + 0.03 * clamp((k - 0.31) / 0.21))
+						: mix(board, end, ease((k - 0.52) / 0.34));
 		// Up a little at the season board and over the logo, to read them
 		const logo = LEN * (1 + LOGO) - 9;
-		const lift = Math.max(smooth(0.5, 0.57, k) * (1 - smooth(0.6, 0.66, k)), smooth(logo - 30, logo - 6, s) * (1 - smooth(logo + 5, logo + 24, s)) * 0.9);
-		const drive = smooth(0.03, 0.11, k) * (1 - smooth(0.14, 0.2, k)) + smooth(0.34, 0.42, k) * (1 - 0.8 * lift);
+		const lift = Math.max(smooth(0.43, 0.49, k) * (1 - smooth(0.52, 0.56, k)), smooth(logo - 30, logo - 6, s) * (1 - smooth(logo + 5, logo + 24, s)) * 0.9);
+		const drive = smooth(0.026, 0.095, k) * (1 - smooth(0.12, 0.17, k)) + smooth(0.294, 0.363, k) * (1 - 0.8 * lift);
 		const low = clamp(Math.max(drive, smooth(4, 26, back)));
-		const grid = smooth(0.1, 0.2, k);
-		const wander = lerp(lap, lap.line, s) * low * smooth(0.36, 0.44, k) * (1 - lift);
+		const grid = smooth(0.086, 0.17, k);
+		const wander = lerp(lap, lap.line, s) * low * smooth(0.31, 0.38, k) * (1 - lift);
 		const p = stand(
 			s - back,
 			low,
@@ -200,24 +210,31 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 			mix(mix(-0.6, -0.5, ph), mix(-0.455, -0.47, ph), grid),
 			wander
 		);
+		p.raise = 0.46 * ph * (1 - smooth(600, 780, innerHeight)) * (1 - smooth(0.017, 0.086, k));
 
-		// The finish: up off the road until the whole circuit is in view
-		const rise = smooth(0.8, 0.95, k);
-		const e = smooth(0, 1, rise);
+		// The finish: straight up off the road until the whole circuit is in view.
+		// It keeps looking at the asphalt ahead, and only leaves it for the middle
+		// of the circuit as fast as the height makes that distance look small.
+		const rise = smooth(0.82, 0.96, k);
+		if (rise === 0) return p;
+		const reach = p.z / Math.tan(-p.pitch);
+		const [ax, ay] = [p.x + Math.cos(p.yaw) * reach, p.y + Math.sin(p.yaw) * reach];
 		p.roll *= 1 - rise;
-		p.fov = mix(p.fov, 0.5, e);
+		p.fov = mix(p.fov, 0.5, rise);
 		const upright = ph > 0.5;
 		const top = upright
 			? Math.max(262 / (2 * p.fov), (215 * tall) / (2 * p.fov)) * 1.1
 			: Math.max((262 * tall) / (2 * p.fov), 215 / (2 * p.fov)) * 1.12;
-		p.x = mix(p.x, upright ? -22 : -74, e);
-		p.y = mix(p.y, -6, e);
-		p.z = Math.exp(mix(Math.log(p.z), Math.log(top), rise));
-		p.pitch = mix(p.pitch, -Math.PI / 2, smooth(0, 0.8, rise));
-		p.yaw += turn(p.yaw, upright ? 0 : -Math.PI / 2) * e;
+		const z = Math.exp(mix(Math.log(p.z), Math.log(top), rise));
+		const e = ((z - p.z) / (top - p.z)) ** 1.7;
+		p.z = z;
+		p.pitch = mix(p.pitch, -Math.PI / 2, smooth(0, 0.6, rise));
+		p.yaw += turn(p.yaw, upright ? 0 : -Math.PI / 2) * smooth(0.25, 1, rise);
+		const away = z / Math.tan(-p.pitch);
+		p.x = mix(ax, upright ? -22 : -74, e) - Math.cos(p.yaw) * away;
+		p.y = mix(ay, -6, e) - Math.sin(p.yaw) * away;
 		p.high = smooth(0.35, 1, rise);
 		p.shift *= 1 - e;
-		p.raise = 0.46 * ph * (1 - smooth(600, 780, innerHeight)) * (1 - smooth(0.02, 0.1, k));
 		return p;
 	}
 

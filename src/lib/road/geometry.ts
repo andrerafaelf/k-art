@@ -1,9 +1,9 @@
 import { LAP } from '#lib/faial.ts';
 
 // The lap of the Kartódromo do Faial as evenly spaced points, with what lies
-// beside the asphalt at each one: kerbs and the painted blue run-off. The paint
-// follows the aerial photo: grass right up to the road almost everywhere, blue
-// inside the tight corners and in a strip along the main straight.
+// beside the asphalt at each one: kerbs and the painted blue run-off. Both
+// follow the aerial photo: a kerb and then grass inside the corners, and blue in
+// only two places, before the last hairpin and along the main straight.
 // y grows to the south, as in the drawing, so a positive offset is to the right.
 
 export const N = 1200;
@@ -65,6 +65,23 @@ function blur(src: Float32Array, r: number) {
 	return o;
 }
 
+/** One kerb per corner: joins pieces closer than gap points and drops any shorter than least */
+function tidy(on: boolean[], gap: number, least: number) {
+	const o = [...on];
+	const start = o.indexOf(false);
+	for (const [value, limit] of [
+		[false, gap],
+		[true, least]
+	] as const)
+		for (let k = 0, from = start; k <= N; k++) {
+			const i = start + k;
+			if (o[at(i)] === value && k < N) continue;
+			if (i - from < limit) for (let j = from; j < i; j++) o[at(j)] = !value;
+			from = i + 1;
+		}
+	return o;
+}
+
 function build() {
 	const flat = flatten(LAP);
 	const run = [0];
@@ -96,27 +113,24 @@ function build() {
 	const line = blur(raw, 14);
 
 	// Beside the road, for [left, right]: how much kerb, and metres of blue paint.
-	// Blurred along the road, so every one of them grows out of the edge and
-	// tapers back into it.
+	// Blurred along the road, so they taper into its edge.
 	const kerb = [-1, 1].map((side) => {
-		const k = new Float32Array(N);
-		for (let i = 0; i < N; i++) {
-			const inside = smooth(0.026, 0.044, curve[i] * side);
-			// Where karts run wide on the way out of a corner
-			const exit = smooth(0.05, 0.066, -curve[at(i - 13)] * side) * 0.8;
-			k[i] = Math.max(inside, exit);
-		}
-		return blur(k, 7);
+		const inside = tidy(
+			Array.from(curve, (c) => c * side > 0.028),
+			14,
+			12
+		);
+		return blur(Float32Array.from(inside, Number), 5);
 	});
+	// Only beside straights: inside a bend a wide edge would fold over itself
 	const paint = [-1, 1].map((side) => {
 		const p = new Float32Array(N);
 		for (let i = 0; i < N; i++) {
-			// Never as far as the centre of the bend, where the edge would fold over itself
-			if (curve[i] * side > 0.055) p[i] = clamp(0.72 * (1 / Math.abs(curve[i]) - 5.2), 0, 5.5);
-			// The strip on the outside of the main straight, towards the first corner
-			if (side < 0 && i > N * 0.672 && i < N * 0.735) p[i] = 3.4;
+			const f = i / N;
+			if (side > 0 && f > 0.528 && f < 0.576) p[i] = ((f - 0.528) / 0.048) * 5.2;
+			if (side < 0 && f > 0.666 && f < 0.738) p[i] = 3.4 * clamp((f - 0.666) / 0.016);
 		}
-		return blur(p, 12);
+		return blur(p, 3);
 	});
 
 	return { px, py, head, curve, line, kerb, paint, len, step };

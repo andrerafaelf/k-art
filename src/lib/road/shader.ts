@@ -76,7 +76,7 @@ void main(){
     vec3 c=grass; float wet=.12;
     float wear=smoothstep(.20,.52,n4(p*.31).b*.55+fbm(p*2.2)*.6);
     // Beside the road on this side: how much kerb, then metres of painted run-off
-    float kerbW=1.05*(lat<0.?by.x:by.y), paintW=lat<0.?by.z:by.w;
+    float kerbW=.85*(lat<0.?by.x:by.y), paintW=lat<0.?by.z:by.w;
     float out1=HALF+kerbW, out2=out1+paintW;
     float inA=(1.-smoothstep(out2-aa-.05,out2+aa+.05,ad))*smoothstep(.05,.5,paintW);
     c=mix(c,vec3(.13,.55,.88)*(.70+.42*st)*mix(.72,1.,wear),inA); wet=mix(wet,.55,inA);
