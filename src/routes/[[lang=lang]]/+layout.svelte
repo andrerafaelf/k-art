@@ -42,7 +42,7 @@
 <div class="site">
 <Road
 	{over}
-	numbers={data.pilots.map((p) => p.number)}
+	drivers={data.pilots.map(({ number, last, country }) => ({ number, last, country }))}
 	season={data.season.length ? [i18n.t.nav.season, String(data.settings.seasonYear)] : []}
 />
 

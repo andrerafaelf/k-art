@@ -1,4 +1,5 @@
-import { LOGO_MARK, LOGO_WORD } from '#lib/brand.ts';
+import { LOGO_H, LOGO_MARK, LOGO_TAG, LOGO_W, LOGO_WORD } from '#lib/brand.ts';
+import { clamp } from './geometry.ts';
 
 // What is painted on the asphalt. Each board covers the width of the road and
 // BOARD metres of it, with the far end at the top. Letters are stretched along
@@ -11,6 +12,7 @@ const H = 3072;
 
 const FONT = 'condensed 850 400px "Archivo Variable"';
 const LIME = '#d6f906';
+const BLUE = '#44b8f3';
 const PLATE = '#feda00';
 
 type Ctx = CanvasRenderingContext2D;
@@ -54,31 +56,60 @@ export const paintTitle = (size: number, lines: string[]) =>
 		});
 	});
 
-/** The starting grid, two by two, in the order the drivers are listed */
-export const paintGrid = (size: number, numbers: number[]) =>
+export interface GridDriver {
+	number: number;
+	last: string;
+	country: string;
+}
+
+/** Places on the starting grid */
+export const PLACES_ON_GRID = 8;
+
+/**
+ * The starting grid, two by two, in the order the drivers are listed: number,
+ * then flag and surname. More than six drivers stand closer together.
+ */
+export const paintGrid = (size: number, drivers: GridDriver[], flags: Map<string, CanvasImageSource>) =>
 	board(size, (g) => {
-		for (let i = 0; i < 6; i++) {
-			const x = i % 2 ? 560 : 90;
-			const y = H - 560 - i * 480;
+		const places = clamp(drivers.length, 6, PLACES_ON_GRID);
+		const pitch = 2880 / places;
+		// Heights are for a pitch of 480
+		g.scale(1, pitch / 480);
+		const bottom = (H * 480) / pitch;
+		for (let i = 0; i < places; i++) {
+			const x = i % 2 ? 545 : 75;
+			const y = bottom - 660 - i * 480;
 			g.fillStyle = '#fff';
-			g.fillRect(x, y, 374, 26);
+			g.fillRect(x, y, 404, 26);
 			g.fillRect(x, y, 26, 250);
-			g.fillRect(x + 348, y, 26, 250);
-			const n = numbers[i];
-			if (n === undefined) continue;
-			const t = String(n);
+			g.fillRect(x + 378, y, 26, 250);
+			const d = drivers[i];
+			if (!d) continue;
+			const t = String(d.number);
 			const w = t.length > 2 ? 290 : t.length > 1 ? 242 : 134;
-			word(g, t, x + (374 - w) / 2, y + 90, w, 330, PLATE);
+			word(g, t, x + (404 - w) / 2, y + 80, w, 330, PLATE);
+			const flag = flags.get(d.country);
+			if (flag) g.drawImage(flag, x, y + 460, 92, 160);
+			word(g, d.last.toLocaleUpperCase('pt'), x + 112, y + 460, 292, 160, '#fff');
 		}
 	});
 
-/** K'ART, without the small print under it, which can't be read on a road */
+/** A country's flag, ready to paint. Firefox needs the size written in the file. */
+export async function loadFlag(url: string) {
+	const svg = (await (await fetch(url)).text()).replace('<svg ', '<svg width="640" height="480" ');
+	const img = new Image();
+	img.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+	await img.decode();
+	return img;
+}
+
+/** The whole logo in the team's colours, at the near end like the titles */
 export const paintLogo = (size: number) =>
 	board(size, (g) => {
-		g.translate(62, 1500);
-		g.scale(900 / 800.56, 5.4);
+		g.translate(42, H - 40 - LOGO_H * 6.4);
+		g.scale(940 / LOGO_W, 6.4);
 		g.fillStyle = LIME;
 		for (const d of LOGO_MARK) g.fill(new Path2D(d));
-		g.fillStyle = '#fff';
-		for (const d of LOGO_WORD) g.fill(new Path2D(d));
+		g.fillStyle = BLUE;
+		for (const d of [...LOGO_WORD, ...LOGO_TAG]) g.fill(new Path2D(d));
 	});

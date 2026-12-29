@@ -1,6 +1,6 @@
 import type { PageId } from '#lib/i18n.ts';
 import { BOX, N, clamp, heading, lerp, mix, nearest, smooth, theLap, turn } from './geometry.ts';
-import { LAYERS, loadLettering, paintGrid, paintLogo, paintTitle } from './paint.ts';
+import { LAYERS, loadFlag, loadLettering, paintGrid, paintLogo, paintTitle, type GridDriver } from './paint.ts';
 import { VERTEX, fragment } from './shader.ts';
 
 // The road behind the site. Every page has its own place on the lap with its
@@ -23,6 +23,10 @@ export const PLACES: Record<Place, number> = {
 };
 /** How far past the headline the starting grid is, in metres */
 const GRID = 47;
+/** The home page's lap stops at the headline, the grid, the season, the logo and the finished circuit */
+export const LEGS = 4;
+/** Seconds the car takes over each leg at least, however fast the page is scrolled */
+const PACE = [1.5, 1.9, 1.5, 4.2];
 const LOGO = 0.09;
 
 /** Boards: two for titles, so the old one is still there while driving away from it */
@@ -48,7 +52,7 @@ interface Pose {
 export interface Scene {
 	place: Place;
 	lines: string[];
-	numbers: number[];
+	drivers: GridDriver[];
 	/** Painted at the start of the season's straight, seen on the home page's lap */
 	season: string[];
 }
@@ -182,40 +186,30 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 	function homeView(k: number, back: number): Pose {
 		const tall = innerHeight / innerWidth;
 		const ph = phone();
-		const s0 = spot('home') - mix(3.9, 10.5, ph);
-		const s1 = spot('home') + GRID - mix(7, 9, ph);
-		const board = LEN * (1 + PLACES.season) - 3;
-		// Back on the starting straight, between the headline and the grid
-		const end = LEN * (1 + PLACES.home) + 30;
-		// Hold on the words, run over them, slow at the grid, then the lap
-		const s =
-			k < 0.17
-				? mix(s0, s1, smooth(0.026, 0.17, k))
-				: k < 0.31
-					? s1 + ((k - 0.17) / 0.14) * 14
-					: k < 0.52
-						? mix(s1 + 14, board, smooth(0.294, 0.5, k) * 0.97 + 0.03 * clamp((k - 0.31) / 0.21))
-						: mix(board, end, ease((k - 0.52) / 0.34));
-		// Up a little at the season board and over the logo, to read them
-		const logo = LEN * (1 + LOGO) - 9;
-		const lift = Math.max(smooth(0.43, 0.49, k) * (1 - smooth(0.52, 0.56, k)), smooth(logo - 30, logo - 6, s) * (1 - smooth(logo + 5, logo + 24, s)) * 0.9);
-		const drive = smooth(0.026, 0.095, k) * (1 - smooth(0.12, 0.17, k)) + smooth(0.294, 0.363, k) * (1 - 0.8 * lift);
-		const low = clamp(Math.max(drive, smooth(4, 26, back)));
-		const grid = smooth(0.086, 0.17, k);
-		const wander = lerp(lap, lap.line, s) * low * smooth(0.31, 0.38, k) * (1 - lift);
-		const p = stand(
-			s - back,
-			low,
-			mix(mix(5.3, 7.6, ph), mix(5.6, 7.6, ph), grid),
-			mix(mix(-0.6, -0.5, ph), mix(-0.455, -0.47, ph), grid),
-			wander
-		);
-		p.raise = 0.46 * ph * (1 - smooth(600, 780, innerHeight)) * (1 - smooth(0.017, 0.086, k));
+		// Where the car stands at each stop, how high, and how far down it looks.
+		// The last leg ends back on the starting straight, between headline and grid.
+		const stops = [
+			{ s: spot('home') - mix(3.9, 10.5, ph), z: mix(5.3, 7.6, ph), pitch: mix(-0.6, -0.5, ph) },
+			{ s: spot('home') + GRID - mix(5.6, 9, ph), z: mix(8.2, 9, ph), pitch: mix(-0.66, -0.55, ph) },
+			{ s: LEN + spot('season') - mix(4.3, 9, ph), z: mix(5.3, 7.4, ph), pitch: mix(-0.6, -0.55, ph) },
+			{ s: LEN * (1 + LOGO) - mix(4.1, 8.4, ph), z: mix(5.2, 6.6, ph), pitch: mix(-0.625, -0.6, ph) },
+			{ s: LEN + spot('home') + 30, z: 0.62, pitch: -0.075 }
+		];
+		const leg = Math.min(Math.floor(k * LEGS), LEGS - 1);
+		const last = leg === LEGS - 1;
+		// A little scroll either side of a stop leaves the car standing
+		const t = clamp((k * LEGS - leg - 0.04) / 0.92);
+		const [a, b] = [stops[leg], stops[leg + 1]];
+		const s = mix(a.s, b.s, last ? ease(t / 0.7) : ease(t));
+		// Down to a driver's height as it pulls away, and up again to read the next one
+		const low = clamp(Math.max(smooth(0.04, last ? 0.16 : 0.34, t) * (last ? 1 : 1 - smooth(0.62, 0.95, t)), smooth(4, 26, back)));
+		const p = stand(s - back, low, mix(a.z, b.z, smooth(0.3, 0.7, t)), mix(a.pitch, b.pitch, smooth(0.3, 0.7, t)), leg ? lerp(lap, lap.line, s) * low : 0);
+		p.raise = 0.46 * ph * (1 - smooth(600, 780, innerHeight)) * (leg ? 0 : 1 - smooth(0, 0.4, t));
 
 		// The finish: straight up off the road until the whole circuit is in view.
 		// It keeps looking at the asphalt ahead, and only leaves it for the middle
 		// of the circuit as fast as the height makes that distance look small.
-		const rise = smooth(0.82, 0.96, k);
+		const rise = last ? smooth(0.62, 0.99, t) : 0;
 		if (rise === 0) return p;
 		const reach = p.z / Math.tan(-p.pitch);
 		const [ax, ay] = [p.x + Math.cos(p.yaw) * reach, p.y + Math.sin(p.yaw) * reach];
@@ -250,6 +244,7 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 	let from: { place: Place; at: number } | undefined;
 	let k = 0;
 	let shown = 0;
+	let rate = 0;
 	let layer = 0;
 	let arrived = 0;
 	let speed = 0;
@@ -309,7 +304,13 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 			gl!.viewport(0, 0, canvas.width, canvas.height);
 		}
 		const dt = last ? clamp((now - last) / 1000, 0.001, 0.05) : 0.016;
-		shown = still ? k : mix(shown, k, 1 - Math.exp(-dt * 5.5));
+		if (still) shown = k;
+		else if (scene.place === 'home') {
+			const top = 1 / LEGS / PACE[Math.min(Math.floor(shown * LEGS), LEGS - 1)];
+			rate = mix(rate, clamp((k - shown) * 5.5, -top, top), 1 - Math.exp(-dt * 9));
+			shown = clamp(shown + rate * dt);
+			if (Math.abs(k - shown) < 0.0002 && Math.abs(rate) < 0.002) shown = k;
+		} else shown = mix(shown, k, 1 - Math.exp(-dt * 5.5));
 		look = look.map((a, i) => mix(a, still ? 0 : want[i], 1 - Math.exp(-dt * 3)));
 
 		const c = pose(now);
@@ -382,21 +383,33 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 
 	let painted = '';
 
+	/** The grid is painted at once, and again with the flags when they have loaded */
+	const flags = new Map<string, CanvasImageSource>();
+	async function addFlags(drivers: GridDriver[]) {
+		const { flagUrl } = await import('#lib/flags.ts');
+		const codes = [...new Set(drivers.map((d) => d.country))].filter((c) => !flags.has(c));
+		const loaded = await Promise.allSettled(codes.map(async (c) => flags.set(c, await loadFlag(flagUrl(c)))));
+		if (dead || scene?.drivers !== drivers || !loaded.some((l) => l.status === 'fulfilled')) return;
+		put(GRID_LAYER, paintGrid(size, drivers, flags));
+		gl!.generateMipmap(gl!.TEXTURE_2D_ARRAY);
+		fit();
+	}
+
 	return {
 		/** Goes to a page. Drives there when another one is showing. */
 		async go(next: Scene) {
 			const mine = ++turnNo;
-			await loadLettering([...next.lines, ...next.season, ...next.numbers].join(' ')).catch(() => {});
+			await loadLettering([...next.lines, ...next.season, ...next.drivers.map((d) => d.number + d.last)].join(' ')).catch(() => {});
 			if (dead || mine !== turnNo) return;
 
 			const moved = scene?.place !== next.place;
 			if (moved) layer = 1 - layer;
 			put(layer, paintTitle(size, next.lines));
 			boards[layer] = spot(next.place);
-			const fixed = JSON.stringify([next.numbers, next.season]);
+			const fixed = JSON.stringify([next.drivers, next.season]);
 			if (painted !== fixed) {
 				painted = fixed;
-				put(GRID_LAYER, paintGrid(size, next.numbers));
+				put(GRID_LAYER, paintGrid(size, next.drivers, flags));
 				put(LOGO_LAYER, paintLogo(size));
 				if (next.season.length) put(SEASON_LAYER, paintTitle(size, next.season));
 			}
@@ -412,15 +425,19 @@ export function createRoad(canvas: HTMLCanvasElement, onframe: (k: number) => vo
 				from = scene && visible && !calm.matches ? { place: scene.place, at: now } : undefined;
 				arrived = now;
 				shown = k;
+				rate = 0;
 				lastS = NaN;
 			}
 			scene = next;
 			ready = true;
 			fit();
+			if (home) void addFlags(next.drivers).catch(() => {});
 		},
 		/** How far the page has scrolled, and whether any of the road is on screen */
 		scroll(progress: number, onscreen: boolean) {
 			k = progress;
+			// Out of sight there is nothing to drive to
+			if (!onscreen) shown = k;
 			visible = onscreen;
 			wake();
 		},

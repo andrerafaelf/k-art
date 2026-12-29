@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { createRoad, type Road } from '#lib/road/engine.ts';
+	import type { GridDriver } from '#lib/road/paint.ts';
 	import { useRoad } from '#lib/road/road.svelte.ts';
 
 	// The road behind the site. It lives in the layout, so moving between pages
 	// is one drive around the lap instead of a new start each time.
 
-	let { numbers, season, over }: { numbers: number[]; season: string[]; /** Whether this page opens on the road */ over: boolean } = $props();
+	let { drivers, season, over }: { drivers: GridDriver[]; season: string[]; /** Whether this page opens on the road */ over: boolean } = $props();
 
 	const road = useRoad();
 	let canvas: HTMLCanvasElement;
@@ -58,7 +59,7 @@
 			car.scroll(Math.min(Math.max(-top / room, 0), 1), bottom > 0);
 		};
 		measure();
-		void car.go({ place: opening.place, lines: opening.lines, numbers: untrack(() => numbers), season });
+		void car.go({ place: opening.place, lines: opening.lines, drivers: untrack(() => drivers), season });
 		addEventListener('scroll', measure, { passive: true });
 		addEventListener('resize', measure);
 		return () => {

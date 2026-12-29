@@ -4,12 +4,13 @@
 	import { numbered, nextRound, shortRange, type Pilot, type Round, type Settings } from '#lib/content.ts';
 	import { useI18n, pagePath, type PageId } from '#lib/i18n.ts';
 	import { useRoad } from '#lib/road/road.svelte.ts';
-	import { onMap } from '#lib/road/engine.ts';
+	import { LEGS, onMap } from '#lib/road/engine.ts';
+	import { stopAt } from '#lib/road/stops.ts';
 
 	// The home page opens on the starting straight, with the headline painted on
-	// the asphalt. Scrolling drives a lap: over the words, past the grid, the
-	// season and the logo and back to the start, then up until the whole circuit is
-	// in view, where every page of the site has its place. Without the road it is an ordinary page.
+	// the asphalt. Scrolling drives a lap, stopping at everything painted on
+	// it: the grid, the season and the logo. Then it is back to the start and up until
+	// the whole circuit is in view, where every page of the site has its place. Without the road it is an ordinary page.
 
 	interface Props {
 		pilots: Pilot[];
@@ -43,6 +44,10 @@
 		};
 	});
 
+	/** Stops with something painted there, as shares of the lap */
+	const stops = $derived([0, pilots.length && 1, season.length && 2, 3, LEGS].filter((s, i) => s || !i).map((s) => s / LEGS));
+	$effect(() => (road.on ? stopAt(el, () => stops) : undefined));
+
 	/** How much of a caption shows while the lap is between two points of it */
 	const step = (a: number, b: number, x: number) => {
 		const v = Math.min(Math.max((x - a) / (b - a), 0), 1);
@@ -52,7 +57,7 @@
 		const o = step(from, from + 0.03, road.at) * (1 - step(to - 0.03, to, road.at));
 		return road.on ? `opacity:${o.toFixed(3)};visibility:${o > 0.02 ? 'visible' : 'hidden'}` : '';
 	};
-	const dim = $derived(Math.max(1 - step(0.05, 0.08, road.at), step(0.17, 0.2, road.at) * (1 - step(0.32, 0.35, road.at)), step(0.43, 0.46, road.at) * (1 - step(0.54, 0.57, road.at)), step(0.92, 0.95, road.at)));
+	const dim = $derived(Math.max(1 - step(0.03, 0.07, road.at), step(0.2, 0.24, road.at) * (1 - step(0.26, 0.3, road.at)), step(0.45, 0.49, road.at) * (1 - step(0.51, 0.55, road.at)), step(0.95, 0.98, road.at)));
 
 	let width = $state(0);
 	let height = $state(0);
@@ -67,7 +72,7 @@
 		<div class="wrap in">
 			<h1 class="painted">{#each lines as line}<span>{line}</span>{' '}{/each}</h1>
 
-			<div class="say" style={during(-1, 0.08)}>
+			<div class="say" style={during(-1, 0.06)}>
 				<p class="eyebrow">{i18n.text('home.eyebrow')}</p>
 				<p class="lead">{i18n.text('home.lead')}</p>
 				<div class="actions">
@@ -81,25 +86,23 @@
 			</div>
 
 			{#if pilots.length}
-				<div class="say" style={during(0.17, 0.35)}>
+				<div class="say" style={during(0.21, 0.29)}>
 					<h2>{lines.length ? i18n.lines('drivers.title').join(' ') : ''}</h2>
-					<ul class="names">
-						{#each pilots.slice(0, 6) as p (p.id)}
-							<li><a href="{pagePath('drivers', i18n.lang)}#{p.id}"><b>{p.number}</b> {p.first} {p.last}</a></li>
-						{/each}
-					</ul>
+					<div class="actions">
+						<a class="btn" href={pagePath('drivers', i18n.lang)}>{t.hero.meet}</a>
+					</div>
 				</div>
 			{/if}
 
 			{#if next}
-				<div class="say" style={during(0.43, 0.57)}>
+				<div class="say" style={during(0.46, 0.54)}>
 					<p class="eyebrow">{t.season.next(next.round, rounds.length)}</p>
 					<h2>{next.location}</h2>
 					<p class="lead">{shortRange(next, i18n.lang)}</p>
 				</div>
 			{/if}
 
-			<div class="say last" style={during(0.92, 3)}>
+			<div class="say last" style={during(0.955, 3)}>
 				<p class="eyebrow">{i18n.text('team.track.eyebrow')}</p>
 				<h2>{t.madeira.workshop}</h2>
 				<p class="lead">{t.hero.length} {i18n.text('team.track.place')}</p>
@@ -108,7 +111,7 @@
 
 		{#if road.on && marks.length}
 			<!-- The pages, where they are on the circuit. The header has the same links -->
-			<div class="marks" style={during(0.96, 3)} aria-hidden="true">
+			<div class="marks" style={during(0.965, 3)} aria-hidden="true">
 				{#each marks as m (m.id)}
 					<a href={m.href} tabindex="-1" class={m.id} style:left="{m.x * 100}%" style:top="{m.y * 100}%">
 						<i></i><span>{m.label}</span>
@@ -168,34 +171,6 @@
 		gap: 0.5rem;
 		margin-top: 1.3rem;
 	}
-	.names {
-		display: grid;
-		grid-template-columns: repeat(2, auto);
-		justify-content: start;
-		gap: 0 2rem;
-		margin: 0.75rem 0 0;
-		padding: 0;
-		list-style: none;
-	}
-	.names a {
-		display: flex;
-		align-items: center;
-		gap: 0.6rem;
-		min-height: 2.75rem;
-		font-size: var(--t-lead);
-		font-weight: 650;
-	}
-	.names b {
-		min-width: 1.6em;
-		font-size: 1.45em;
-		font-stretch: 72%;
-		font-weight: 850;
-		color: var(--plate);
-	}
-	.names a:hover {
-		text-decoration: underline;
-		text-underline-offset: 0.25em;
-	}
 
 	h1 {
 		font-size: clamp(3.4rem, 12vw, 10.5rem);
@@ -211,7 +186,7 @@
 
 	/* ---------- with the road ---------- */
 	:global(html.road) .lap {
-		height: 540vh;
+		height: 300vh;
 	}
 	:global(html.road) .stage {
 		position: sticky;
@@ -294,14 +269,5 @@
 		flex-direction: row-reverse;
 		margin-left: 1.1rem;
 		translate: -100% 0;
-	}
-
-	@media (max-width: 420px) {
-		.names {
-			gap: 0 1.1rem;
-		}
-		.names a {
-			font-size: 1rem;
-		}
 	}
 </style>
