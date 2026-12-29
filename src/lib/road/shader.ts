@@ -91,7 +91,7 @@ void main(){
       vec2 uv=vec2(lat/7.4+.5,1.-y); if(uv.x<0.||uv.x>1.) continue;
       vec4 b=vec4(0.); float e=speed*.0072; vec2 gx=vec2(wa/7.4,0.),gy=vec2(0.,(ws-speed*.4)/${BOARD.toFixed(1)});
       for(int k=-3;k<=3;k++) b+=textureGrad(board,vec3(uv+vec2(0.,float(k)*e),float(i)),gx,gy)/7.;
-      float w=mix(1.,smoothstep(.10,.44,n4(p*.45).g*.5+fbm(p*1.4+9.)*.62),.8); w*=1.-.35*clamp(marks,0.,1.);
+      float w=1.-.35*clamp(marks,0.,1.);
       float new=i==current?1.-smoothstep(fresh-1.5,fresh,s-boards[i]):1.;
       c=mix(c,b.rgb/max(b.a,.001)*(1.+.16*st),b.a*w*.98*new*seen); } }
     // Water: a film everywhere, standing in the low spots
