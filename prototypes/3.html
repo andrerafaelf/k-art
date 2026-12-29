@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Protótipo 3, Vinil</title>
+<link rel="icon" href="data:,">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+body{background:#0c3f63;color:#fff}
+.lap{height:420vh;position:relative}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;touch-action:pan-y}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.foot{position:absolute;inset:auto 0 0;padding:7rem var(--pad) clamp(1.4rem,4vh,2.6rem);background:linear-gradient(transparent,rgb(3 22 38/.72))}
+.foot h1,.foot p.who{font-size:clamp(2.1rem,5vw,5rem);line-height:.94;font-weight:800;font-stretch:88%;letter-spacing:-.03em}
+.foot .row{display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:center;margin-top:1.1rem}
+.foot .row p{font-size:clamp(1.02rem,1.3vw,1.2rem);line-height:1.4;font-weight:550;max-width:23rem}
+.foot>div{transition:opacity .35s,visibility .35s}.foot .driver{position:absolute;left:var(--pad);bottom:clamp(1.4rem,4vh,2.6rem);opacity:0;visibility:hidden}
+.foot.on .driver{opacity:1;visibility:visible}.foot.on .intro{opacity:0;visibility:hidden}
+.driver p+p{font-size:1.15rem;font-weight:550;margin-top:.5rem}
+.after{position:relative;background:var(--paper);color:var(--ink);padding:clamp(4rem,9vw,8rem) var(--pad);min-height:60vh}
+.after p{font-size:clamp(1.6rem,3.4vw,3.2rem);line-height:1.1;font-weight:650;max-width:22ch;letter-spacing:-.02em}
+@media(max-width:700px){.foot,.foot .driver{padding-bottom:4.6rem}.foot .driver{bottom:0}}
+</style>
+</head>
+<body>
+<main>
+<section class="lap"><div class="stage">
+<canvas aria-hidden="true"></canvas>
+<div class="foot">
+<div class="intro"><h1>Do Atlântico para o pódio.</h1><div class="row"><a class="go" href="#"><span>Conheça os pilotos</span></a><p>Uma equipa nova, de uma ilha com uma única pista de karting.</p></div></div>
+<div class="driver"><p class="who"></p><p class="cat"></p></div>
+</div>
+</div></section>
+<section class="after"><p>A página continua aqui, com a temporada, as notícias e os parceiros.</p></section>
+</main>
+<script type="module">
+import { LOGO_MARK, LOGO_WORD } from './shared/brand.js';
+import { chrome, calm, clamp, smooth, mix, program, noise } from './shared/chrome.js';
+chrome(3, ['#d6f906', '#fff', '#fff']);
+const stage = document.querySelector('.stage'), lap = document.querySelector('.lap'), canvas = document.querySelector('canvas'), foot = document.querySelector('.foot');
+const gl = canvas.getContext('webgl2', { antialias: false });
+// the same placeholder drivers the site starts with
+const DRIVERS = [['7', 'Tomás Freitas', 'Sénior X30'], ['11', 'Beatriz Gouveia', 'Júnior X30'], ['23', 'Rodrigo Abreu', 'KZ2'], ['88', 'Martim Jardim', 'Rotax Max']];
+const SHAPES = 1 + DRIVERS.length, TRAIL = 14;
+
+function start() {
+	if (!gl.getExtension('EXT_color_buffer_float')) return;
+	gl.getExtension('OES_texture_float_linear');
+	const VS = `in vec2 q; out vec2 v; void main(){ v=q*.5+.5; gl_Position=vec4(q,0.,1.); }`;
+	const soften = program(gl, VS, `precision highp float; in vec2 v; out vec4 o; uniform sampler2D t; uniform vec2 d; void main(){ vec4 c=vec4(0.); float w=0.; for(int i=-14;i<=14;i++){ float x=float(i)/14.,g=exp(-3.5*x*x); c+=texture(t,v+d*x)*g; w+=g; } o=c/w; }`);
+	const film = program(gl, VS, `precision highp float; in vec2 v; out vec4 o;
+	uniform sampler2D A, B, grit; uniform vec2 res; uniform float t, time, sweep, slide, calmed; uniform vec3 trail[${TRAIL}]; uniform float dpr;
+	float n(vec2 p){ ivec2 i=ivec2(floor(p)); vec2 f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.); 
+	  #define T(a,b) texelFetch(grit,(i+ivec2(a,b))&511,0).r
+	  return mix(mix(T(0,0),T(1,0),f.x),mix(T(0,1),T(1,1),f.x),f.y); }
+	float fbm(vec2 p){ return n(p)*.68+n(p*2.03+7.)*.32; }
+	float U;
+	// how tightly the film is pressed onto what is under it
+	float tight(vec2 p){ float s=smoothstep(0.,.35,sweep*2.2-(p.x*.8+p.y*.35)-.1); s*=1.-.93*sin(3.14159*t); for(int i=0;i<${TRAIL};i++){ vec2 d=(p-trail[i].xy)*vec2(res.x/res.y,1.); s=max(s,trail[i].z*exp(-dot(d,d)*30.)); } return clamp(s,0.,1.); }
+	float height(vec2 p){ vec4 a=texture(A,p),b=texture(B,p); float k=smoothstep(.25,.75,t); vec2 h=mix(a.rg,b.rg,k); float s=tight(p);
+	  vec2 w=p*vec2(res.x/res.y,1.); 
+	  // loose film hangs in long folds pulled towards the shape
+	  vec2 bend=vec2(n(w*1.7+3.),n(w*1.7+31.))*.55; vec2 q=mat2(.82,-.57,.57,.82)*(w+bend);
+	  float f1=abs(n(vec2(q.x*7.,q.y*1.5+time*.05))*2.-1.), f2=abs(n(vec2(q.x*15.+9.,q.y*3.2-time*.04))*2.-1.);
+	  float fold=exp(-f1*4.2)*.85+exp(-f2*5.)*.32;
+	  float loose=(1.-s)*(.35+.65*h.y)+.045*(1.-h.x)*smoothstep(.02,.5,h.y);
+	  return mix(h.y*.9,h.x,s*.96)*1.05+fold*.40*loose; }
+	vec3 studio(vec3 r){ // long softboxes over the bench
+	  float x=r.x+slide*.6, y=r.y; vec3 c=mix(vec3(.10,.17,.23),vec3(.42,.56,.66),smoothstep(-.5,.9,y));
+	  float a=smoothstep(.10,.03,abs(y-.34-x*.12)), b=smoothstep(.055,.015,abs(y-.63+x*.10)), d=smoothstep(.05,.0,abs(x-.72+y*.3));
+	  return c*.55+vec3(1.,1.,1.)*(a*1.5+b*1.9)+vec3(.85,.95,1.)*d*.8; }
+	void main(){ vec2 e=vec2(2.)/res; float h=height(v), hx=height(v+vec2(e.x,0.))-height(v-vec2(e.x,0.)), hy=height(v+vec2(0.,e.y))-height(v-vec2(0.,e.y));
+	  float amp=${(.115).toFixed(3)}*min(res.y,res.x*1.1); vec3 N=normalize(vec3(-hx*amp/(2.*e.x*res.x),-hy*amp/(2.*e.y*res.y),1.));
+	  vec2 a=vec2(res.x/res.y,1.); vec2 w=v*a; w-=N.xy*.012;
+	  // the livery printed on it: slanted bars, like the stroke in the logo
+	  float x=w.x-w.y*.577*1.0+slide; float px=1.2/res.y;
+	  vec3 blue=vec3(.085,.61,.98), deep=vec3(.02,.24,.60);
+	  vec3 c=blue; float W=a.x; 
+	  #define BAR(p0,p1) (smoothstep(-px,px,x-(p0))*smoothstep(px,-px,x-(p1)))
+	  c=mix(c,deep,BAR(-1.2,-.02*W-.28)); 
+	  float m=mod(x+.55,2.6)-0.; x=m;
+	  c=mix(c,vec3(.80,.955,.02),BAR(.02,.135)); c=mix(c,vec3(.95,.97,.98),BAR(.175,.235)); c=mix(c,vec3(.95,.97,.98),BAR(.275,.300)); c=mix(c,deep,BAR(1.75,1.98)); c=mix(c,vec3(.95,.97,.98),BAR(2.02,2.05));
+	  float hex=texelFetch(grit,ivec2(gl_FragCoord.xy)&511,0).g; 
+	  vec3 V=normalize(vec3((v-.5)*a*-.55,1.6)), L=normalize(vec3(-.45,.75,.75));
+	  float dif=.52+.62*max(dot(N,L),0.); float ao=clamp(1.-(texture(A,v).g*(1.-t)+texture(B,v).g*t-h)*.75,.45,1.15);
+	  vec3 col=c*dif*ao; vec3 R=reflect(-V,N); float F=.045+.955*pow(1.-max(dot(N,V),0.),5.);
+	  col+=studio(R)*(F*1.15+.055); float sp=pow(max(dot(R,L),0.),90.); col+=sp*.55;
+	  col=col/(1.+.16*col); col=pow(col,vec3(.9)); col+=(hex-.5)*.02; float vg=length((v-.5)*vec2(.9,.8)); col*=1.-.35*vg*vg*2.;
+	  o=vec4(col,1.); }`);
+	const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0);
+	const draw = (p) => { const q = gl.getAttribLocation(p, 'q'); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(q, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+	const make = (w, h) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null); for (const [k, f] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, f); return t; };
+	gl.activeTexture(gl.TEXTURE2); noise(gl); gl.activeTexture(gl.TEXTURE3);
+	const fb = gl.createFramebuffer();
+	let W, H, dpr, shapes = [];
+	function shape(i, w, h) {
+		const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), phone = h > w; g.fillStyle = '#fff';
+		const room = { x: w * (phone ? .06 : .07), y: h * (phone ? .2 : .13), w: w * (phone ? .88 : .86), h: h * (phone ? .42 : .55) };
+		if (i === 0) {
+			const s = Math.min(room.w / 800.56, room.h / 136); g.translate(room.x + (room.w - 800.56 * s) / 2, room.y + (room.h - 136 * s) / 2); g.scale(s, s); [...LOGO_MARK, ...LOGO_WORD].forEach((d) => g.fill(new Path2D(d)));
+		} else {
+			g.font = 'italic expanded 900 400px Archivo'; const t = DRIVERS[i - 1][0], m = g.measureText(t), tw = m.actualBoundingBoxRight + m.actualBoundingBoxLeft, th = m.actualBoundingBoxAscent; const s = Math.min(room.w / tw, room.h * 1.12 / th);
+			g.translate(room.x + (room.w - tw * s) / 2, room.y + (room.h + th * s) / 2); g.scale(s, s); g.fillText(t, m.actualBoundingBoxLeft, 0);
+		}
+		gl.disable(gl.BLEND);
+		const src = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, src); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+		gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, w, h); gl.useProgram(soften.p); gl.uniform1i(soften.u.t, 3);
+		const pass = (from, dx, dy) => { const to = make(w, h); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, to, 0); gl.bindTexture(gl.TEXTURE_2D, from); gl.uniform2f(soften.u.d, dx, dy); draw(soften.p); return to; };
+		const r = Math.min(w, h), blurred = (from, k) => { let a = pass(from, k * r / w, 0), b = pass(a, 0, k * r / h); gl.deleteTexture(a); return b; };
+		const near = blurred(src, .022), mid = blurred(near, .10), wide = blurred(mid, .16);
+		const out = make(w, h); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, out, 0);
+		// red: shrunk tight; green: stretched over
+		gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform2f(soften.u.d, 0, 0);
+		gl.bindTexture(gl.TEXTURE_2D, near); gl.colorMask(true, false, false, false); draw(soften.p); gl.bindTexture(gl.TEXTURE_2D, wide); gl.colorMask(false, true, false, false); draw(soften.p); gl.colorMask(true, true, true, true); gl.disable(gl.BLEND);
+		[src, near, mid, wide].forEach((x) => gl.deleteTexture(x)); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+		return out;
+	}
+	function layout() {
+		dpr = Math.min(devicePixelRatio, 1.6); W = stage.clientWidth; H = stage.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr;
+		shapes.forEach((s) => gl.deleteTexture(s)); gl.activeTexture(gl.TEXTURE3); const s = dpr; shapes = Array.from({ length: SHAPES }, (_, i) => shape(i, Math.round(W * s), Math.round(H * s)));
+	}
+	layout(); let w0 = innerWidth; addEventListener('resize', () => { if (innerWidth !== w0) { w0 = innerWidth; layout(); } });
+	const trail = new Float32Array(TRAIL * 3); let ti = 0, lx = -9, ly = -9;
+	stage.addEventListener('pointermove', (e) => { const b = stage.getBoundingClientRect(), x = (e.clientX - b.left) / W, y = 1 - (e.clientY - b.top) / H; if (Math.hypot(x - lx, y - ly) < .035) return; lx = x; ly = y; trail.set([x, y, 1], ti * 3); ti = (ti + 1) % TRAIL; }, { passive: true });
+	const born = performance.now(); let shown = null, last = 0, now_ = -1;
+	const frame = (now) => {
+		requestAnimationFrame(frame); const box = lap.getBoundingClientRect(); if (box.bottom < 0) return;
+		const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; const k = clamp(-box.top / (box.height - innerHeight));
+		shown = shown === null || calm ? k : mix(shown, k, 1 - Math.exp(-dt * 6));
+		for (let i = 0; i < TRAIL; i++) trail[i * 3 + 2] *= Math.exp(-dt * .9);
+		const f = shown * (SHAPES - 1), i = Math.min(SHAPES - 2, Math.floor(f)), t = smooth(.12, .88, f - i), on = Math.round(f);
+		gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shapes[i]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shapes[i + 1]); gl.activeTexture(gl.TEXTURE3);
+		gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.useProgram(film.p); const u = film.u;
+		gl.uniform1i(u.A, 0); gl.uniform1i(u.B, 1); gl.uniform1i(u.grit, 2); gl.uniform2f(u.res, canvas.width, canvas.height); gl.uniform1f(u.dpr, dpr); gl.uniform1f(u.t, t); gl.uniform1f(u.time, calm ? 0 : now / 1000);
+		gl.uniform1f(u.sweep, calm ? 1 : smooth(0, 1, (now - born) / 2400)); gl.uniform1f(u.slide, -shown * 2.1); gl.uniform3fv(u.trail, trail); draw(film.p);
+		if (on !== now_) { now_ = on; foot.classList.toggle('on', on > 0); if (on) { foot.querySelector('.who').textContent = DRIVERS[on - 1][1]; foot.querySelector('.cat').textContent = DRIVERS[on - 1][2]; } }
+	};
+	requestAnimationFrame(frame);
+}
+if (gl) document.fonts.load('italic expanded 900 40px Archivo').then(start);
+</script>
+</body>
+</html>

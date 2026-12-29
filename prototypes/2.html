@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Protótipo 2, Borracha</title>
+<link rel="icon" href="data:,">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+body{background:#2fa8e8;color:#fff}
+.lap{height:240vh;position:relative}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;touch-action:pan-y}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.say{position:absolute;left:var(--pad);bottom:clamp(1.2rem,4vh,2.6rem);display:flex;flex-wrap:wrap;align-items:center;gap:1rem 2rem;color:#08222f;pointer-events:none;max-width:calc(100% - 2*var(--pad))}
+.say a{pointer-events:auto}.say p{font-size:clamp(1.05rem,1.3vw,1.25rem);line-height:1.35;font-weight:650;max-width:23rem}
+.top{color:#08222f}.go{background:#08222f;color:#fff}.go:hover{color:#08222f}
+.after{position:relative;background:#101417;padding:clamp(4rem,9vw,8rem) var(--pad);min-height:60vh}
+.after p{font-size:clamp(1.6rem,3.4vw,3.2rem);line-height:1.1;font-weight:650;max-width:22ch;letter-spacing:-.02em}
+@media(max-width:700px){.say{bottom:4.8rem}}
+</style>
+</head>
+<body>
+<main>
+<section class="lap"><div class="stage">
+<canvas aria-hidden="true"></canvas>
+<h1 class="sr">Do Atlântico para o pódio.</h1>
+<div class="say"><a class="go" href="#"><span>Conheça os pilotos</span></a><p>Uma equipa nova, de uma ilha com uma única pista de karting.</p></div>
+</div></section>
+<section class="after"><p>A página continua aqui, com os pilotos, a temporada, as notícias e os parceiros.</p></section>
+</main>
+<script type="module">
+import { chrome, calm, clamp, smooth, mix, program, noise } from './shared/chrome.js';
+chrome(2, ['#08222f', '#08222f', '#08222f']);
+const stage = document.querySelector('.stage'), lap = document.querySelector('.lap'), canvas = document.querySelector('canvas');
+const gl = canvas.getContext('webgl2', { antialias: false });
+
+// The kart is never drawn. Its four tyres are: every mark on the page comes from this little car model.
+const kart = { x: 0, y: 0, a: 0, vx: 0, vy: 0, steer: 0 };
+const WHEELS = [[.62, -.44, .75], [.62, .44, .75], [-.42, -.52, 1], [-.42, .52, 1]];
+
+function start() {
+	const VS = `in vec2 q; out vec2 v; void main(){ v=q*.5+.5; gl_Position=vec4(q,0.,1.); }`;
+	const show = program(gl, VS, `precision highp float; in vec2 v; out vec4 o; uniform sampler2D words, marks, grit, haze; uniform vec2 res; uniform float dpr, scroll;
+	float n(vec2 p){ return textureLod(grit,p/512.,0.).r; } float fbm(vec2 p){ return n(p)*.5+n(p*2.03+7.)*.27+n(p*4.1+19.)*.15+n(p*8.3)*.08; }
+	void main(){ vec2 px=vec2(v.x,1.-v.y)*res/dpr, w=px+vec2(0.,scroll);
+	  float gr=texture(grit,w/300.).r*.55+texture(grit,w/131.).g*.45, stone=smoothstep(.35,.95,texture(grit,w/170.).b), big=fbm(w*.012);
+	  float worn=smoothstep(.50,.80,stone*.62+fbm(w*.02)*.42)*.42;
+	  vec3 tar=vec3(.20,.225,.24)*(.6+.8*gr), blue=vec3(.17,.66,.95)*(.80+.26*gr)*(.90+.22*big);
+	  vec3 c=mix(blue,tar,worn*.8);
+	  vec2 e=1.4/res; float h=texture(words,v).a; c=mix(c,vec3(1.,1.,.99)*(.88+.16*gr)*(.95+.08*big),h*(1.-worn*.5));
+	  // light catches the edge of thick paint
+	  float lip=h-texture(words,v+e*vec2(1.2,-1.2)*dpr).a; c*=1.+lip*.16;
+	  vec4 m=texture(marks,v); float r=m.r*(1.+.25*(gr-.5)); float grain=smoothstep(.0,.5,r-.36*stone*(1.-r)); 
+	  c=mix(c,vec3(.030,.034,.040)*(.7+.9*gr),clamp(r*1.25*mix(.72,1.,grain),0.,.97));
+	  float sheen=max(0.,texture(marks,v+e*dpr*vec2(1.,-1.)).r-m.r); c+=sheen*.10;
+	  float s=texture(haze,v).r; c=mix(c,vec3(.93,.955,.97),clamp(s*(.55+.9*fbm(w*.05)),0.,1.)*.85);
+	  o=vec4(c,1.); }`);
+	const stamp = program(gl, `in vec4 a; in vec2 b; out vec2 e; out float k; uniform vec2 res; void main(){ e=a.zw; k=b.x; gl_Position=vec4(a.x/res.x*2.-1.,1.-a.y/res.y*2.,0.,1.); }`,
+	`precision highp float; in vec2 e; in float k; out vec4 o; void main(){ float x=abs(e.x); float f=smoothstep(1.,.72,x)*(.72+.34*smoothstep(.45,.85,x)); float groove=smoothstep(.03,.07,abs(x-.36)); f*=mix(.72,1.,groove); o=vec4(f*k); }`);
+	const puff = program(gl, `in vec4 a; uniform vec2 res; out float k; uniform float dpr; void main(){ k=a.w; gl_Position=vec4(a.x/res.x*2.-1.,1.-a.y/res.y*2.,0.,1.); gl_PointSize=a.z*dpr; }`,
+	`precision highp float; in float k; out vec4 o; uniform sampler2D grit; void main(){ vec2 p=gl_PointCoord-.5; float d=length(p)*2.; float n=textureLod(grit,gl_PointCoord*.012+k*3.,0.).r; o=vec4(smoothstep(1.,.0,d+(n-.5)*.9)*k); }`);
+	const tex = (unit, filter) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, filter); for (const f of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, f, gl.CLAMP_TO_EDGE); return t; };
+	const words = tex(0, gl.LINEAR), marks = tex(1, gl.LINEAR), haze = tex(3, gl.LINEAR);
+	gl.activeTexture(gl.TEXTURE2); noise(gl);
+	const fbo = gl.createFramebuffer(), fog = gl.createFramebuffer();
+	const quad = gl.createBuffer(), buf = gl.createBuffer(), pb = gl.createBuffer();
+	gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+
+	let W, H, dpr, size, rings = [];
+	const LINES = ['DO', 'ATLÂNTICO', 'PARA O', 'PÓDIO'];
+	function layout() {
+		dpr = Math.min(devicePixelRatio, 2); W = stage.clientWidth; H = stage.clientHeight;
+		canvas.width = W * dpr; canvas.height = H * dpr;
+		const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
+		const g = c.getContext('2d'); g.scale(dpr, dpr); g.fillStyle = '#fff';
+		const phone = W < 760, lines = phone ? ['DO', 'ATLÂNTICO', 'PARA O', 'PÓDIO'] : ['DO ATLÂNTICO', 'PARA O PÓDIO'];
+		const pad = clamp(W * .034, 20, 52), top = phone ? 92 : 92, room = H - top - (phone ? 210 : 118);
+		// every line fills the width; the paint is stretched to fit, as road lettering is
+		const lead = room / lines.length; rings = []; size = lead * (phone ? .72 : .70);
+		lines.forEach((l, i) => {
+			let best;
+			for (const s of ['extra-condensed', 'condensed', '', 'expanded']) { g.font = `${s} 900 100px Archivo`; const w = g.measureText(l).width / 100, cap = g.measureText('H').actualBoundingBoxAscent / 100, sx = (W - pad * 2) / w, sy = size / cap, off = Math.abs(Math.log(sx / sy)); if (!best || off < best.off) best = { s, sx, sy, off }; }
+			const sx = Math.min(best.sx, best.sy * 1.25), y = top + lead * i + lead * .95; let x = pad; g.font = `${best.s} 900 100px Archivo`;
+			const stem = g.measureText('I'), st = (stem.actualBoundingBoxRight + stem.actualBoundingBoxLeft) / 100 * sx;
+			const put = (ch) => { g.save(); g.translate(x, y); g.scale(sx / 100, best.sy / 100); g.fillText(ch, 0, 0); g.restore(); };
+			for (const ch of l) {
+				const w = g.measureText(ch).width / 100 * sx;
+				if (ch === 'O' || ch === 'Ó') {
+					rings.push({ x: x + w * .5, y: y - size / 2, rx: w * .47 - st * .42, ry: size * .515 - st * .40, st: st * .92, w });
+					if (ch === 'Ó') { g.save(); g.beginPath(); g.rect(0, 0, W, y - size * 1.03); g.clip(); put(ch); g.restore(); }
+				} else put(ch);
+				x += w;
+			}
+		});
+		gl.activeTexture(gl.TEXTURE0); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+		for (const [u, t, f, k] of [[1, marks, fbo, 1], [3, haze, fog, .25]]) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, canvas.width * k, canvas.height * k, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+	}
+
+	const quads = []; let puffs = [];
+	const old = WHEELS.map(() => null);
+	const lift = () => old.fill(null);
+	/** Lay rubber from where each tyre was to where it is now */
+	function wheels(x, y, a, scale, press) {
+		const c = Math.cos(a), s = Math.sin(a), half = scale * .125;
+		WHEELS.forEach(([fx, fy, w], i) => {
+			const X = x + (fx * c - fy * s) * scale, Y = y + (fx * s + fy * c) * scale, o = old[i], k = press * w * (i < 2 ? .5 : 1);
+			if (o) {
+				const dx = X - o.x, dy = Y - o.y, l = Math.hypot(dx, dy); if (l < 1) return;
+				const nx = -dy / l * half, ny = dx / l * half, A = o.n ?? [nx, ny];
+				quads.push([o.x - A[0], o.y - A[1], o.x + A[0], o.y + A[1], X - nx, Y - ny, X + nx, Y + ny, o.k, k]);
+				old[i] = { x: X, y: Y, n: [nx, ny], k };
+			} else old[i] = { x: X, y: Y, k };
+		});
+	}
+	const smoke = (x, y, k, vx = 0, vy = 0) => { if (puffs.length < 260) puffs.push({ x, y, vx: vx * .18 + (Math.random() - .5) * 50, vy: vy * .18 + (Math.random() - .5) * 50, r: 14 + Math.random() * 20, k, t: 0 }); };
+
+	// doughnuts: the kart pivots around its front wheels, the rears draw the letter
+	let ring = 0, turnt = 0;
+	function doughnuts(dt) {
+		const o = rings[ring]; if (!o) return false;
+		const rate = calm ? 1e3 : 21; const goal = Math.PI * 2 * 3.004;
+		let left = Math.min(goal - turnt, rate * dt);
+		while (left > 0) {
+			const d = Math.min(.09, left); left -= d; turnt += d;
+			const a = turnt - 1.2 + ring, lapn = Math.floor(turnt / 6.2832), wob = 1 + .018 * Math.sin(turnt * .7 + ring);
+			// two rear tyres side by side make up the width of the stroke, a little off on every lap
+			for (const [k, side] of [[0, .27], [1, -.27]]) {
+				const drift = o.st * (side + .045 * Math.sin(lapn * 2.3 + k)), X = o.x + Math.cos(a) * (o.rx * wob + drift), Y = o.y + Math.sin(a) * (o.ry * wob + drift), i = k + 2, hw = o.st * .29, p = old[i];
+				if (p) { const dx = X - p.x, dy = Y - p.y, l = Math.hypot(dx, dy) || 1, n = [-dy / l * hw, dx / l * hw], A = p.n ?? n; quads.push([p.x - A[0], p.y - A[1], p.x + A[0], p.y + A[1], X - n[0], Y - n[1], X + n[0], Y + n[1], .5, .5]); old[i] = { x: X, y: Y, n }; }
+				else old[i] = { x: X, y: Y };
+				if (!calm && k === 0 && Math.random() < .34) smoke(X, Y, .05 + Math.random() * .08, -Math.sin(a) * 900, Math.cos(a) * 900);
+			}
+		}
+		if (turnt >= goal - 1e-6) { ring++; turnt = 0; lift(); if (!rings[ring]) { kart.x = o.x + o.rx; kart.y = o.y; kart.a = .3; kart.vx = 700; kart.vy = 120; } }
+		return true;
+	}
+
+	const goal = { x: 0, y: 0, on: false, t: 0 };
+	stage.addEventListener('pointermove', (e) => { const b = stage.getBoundingClientRect(); goal.x = e.clientX - b.left; goal.y = e.clientY - b.top; goal.on = true; goal.t = performance.now(); }, { passive: true });
+	let scrolled = 0;
+	function drive(dt) {
+		const scale = clamp(W * .062, 46, 92);
+		if (!goal.on) return;
+		const dx = goal.x - kart.x, dy = goal.y - kart.y, far = Math.hypot(dx, dy);
+		let da = Math.atan2(dy, dx) - kart.a; da = Math.atan2(Math.sin(da), Math.cos(da));
+		const c = Math.cos(kart.a), s = Math.sin(kart.a); let f = kart.vx * c + kart.vy * s, l = -kart.vx * s + kart.vy * c;
+		const gas = far > scale * 1.1 ? 1 : 0;
+		kart.a += clamp(da, -1, 1) * clamp(Math.abs(f) / 260, 0, 1) * 6.2 * dt + (gas && Math.abs(f) < 90 ? clamp(da, -1, 1) * 5 * dt : 0);
+		f += (gas * 2600 * clamp(far / 260, .25, 1) - f * (gas ? 1.9 : 6)) * dt; l *= Math.exp(-dt * 4.2);
+		kart.vx = f * c - l * s; kart.vy = f * s + l * c; kart.x += kart.vx * dt; kart.y += kart.vy * dt;
+		const slip = clamp(Math.abs(l) / 420 + (gas && Math.abs(f) < 300 ? .3 : 0));
+		wheels(kart.x, kart.y, kart.a, scale, clamp(.52 + slip * .5) * clamp(Math.hypot(kart.vx, kart.vy) / 120));
+		if (slip > .32 && Math.random() < slip) smoke(old[2].x, old[2].y, slip * .11, kart.vx, kart.vy);
+	}
+
+	function flush() {
+		if (!quads.length) return;
+		const d = new Float32Array(quads.length * 36); let n = 0;
+		for (const q of quads.splice(0)) for (const [i, e, k] of [[0, -1, 8], [2, 1, 8], [4, -1, 9], [2, 1, 8], [6, 1, 9], [4, -1, 9]]) { d.set([q[i], q[i + 1], e, 0, q[k], 0], n); n += 6; }
+		gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, canvas.width, canvas.height); gl.useProgram(stamp.p); gl.uniform2f(stamp.u.res, W, H);
+		gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STREAM_DRAW);
+		const a = gl.getAttribLocation(stamp.p, 'a'), b = gl.getAttribLocation(stamp.p, 'b'); gl.enableVertexAttribArray(a); gl.enableVertexAttribArray(b); gl.vertexAttribPointer(a, 4, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(b, 2, gl.FLOAT, false, 24, 16);
+		gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); gl.drawArrays(gl.TRIANGLES, 0, n / 6); gl.disable(gl.BLEND); gl.disableVertexAttribArray(b);
+	}
+	function clouds(dt) {
+		puffs = puffs.filter((p) => (p.t += dt) < 1.5);
+		const d = new Float32Array(puffs.length * 4);
+		puffs.forEach((p, i) => { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .97; p.vy *= .97; d.set([p.x, p.y, (p.r + p.t * 120) * 2, p.k * smooth(0, .08, p.t) * (1 - p.t / 1.5) ** 1.6], i * 4); });
+		gl.bindFramebuffer(gl.FRAMEBUFFER, fog); gl.viewport(0, 0, canvas.width * .25, canvas.height * .25); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+		if (!puffs.length) return;
+		gl.useProgram(puff.p); gl.uniform2f(puff.u.res, W, H); gl.uniform1f(puff.u.dpr, dpr * .25); gl.uniform1i(puff.u.grit, 2);
+		gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STREAM_DRAW); const a = gl.getAttribLocation(puff.p, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 4, gl.FLOAT, false, 0, 0);
+		gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); gl.drawArrays(gl.POINTS, 0, puffs.length); gl.disable(gl.BLEND);
+	}
+	layout();
+	let last = 0, wait = calm ? 0 : .35, w0 = innerWidth;
+	addEventListener('resize', () => { if (innerWidth === w0) return; w0 = innerWidth; layout(); ring = 0; turnt = 0; lift(); quads.length = 0; });
+	const frame = (now) => {
+		requestAnimationFrame(frame);
+		const box = lap.getBoundingClientRect(); if (box.bottom < 0) return;
+		const dt = Math.min(.033, (now - last) / 1000 || .016); last = now;
+		const k = clamp(-box.top / (box.height - innerHeight));
+		wait -= dt;
+		if (wait <= 0 && !doughnuts(dt)) {
+			// scrolling sends the kart across the page, sweeping the words with rubber
+			if (k > .02 && Math.abs(k - scrolled) > .0005) { goal.on = true; goal.x = W * (.5 + .46 * Math.sin(k * 11 + .6)); goal.y = H * (.2 + .62 * (k * 2.2 % 1)); }
+			scrolled = k; if (!calm) drive(dt);
+		}
+		flush(); clouds(dt);
+		gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.useProgram(show.p);
+		gl.uniform1i(show.u.words, 0); gl.uniform1i(show.u.marks, 1); gl.uniform1i(show.u.grit, 2); gl.uniform1i(show.u.haze, 3); gl.uniform2f(show.u.res, canvas.width, canvas.height); gl.uniform1f(show.u.dpr, dpr); gl.uniform1f(show.u.scroll, 0);
+		gl.bindBuffer(gl.ARRAY_BUFFER, quad); const q = gl.getAttribLocation(show.p, 'q'); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(q, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+	};
+	requestAnimationFrame(frame);
+}
+if (gl) Promise.all(['extra-condensed', 'expanded', ''].map((s) => document.fonts.load(s + ' 900 40px Archivo'))).then(start);
+</script>
+</body>
+</html>
